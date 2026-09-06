@@ -1,0 +1,142 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { STORAGE_KEYS } from './keys';
+import type { GameState } from '../engine';
+import { createEmptyBoard, BOARD_SIZE, BLOCKS_PER_SET } from '../engine';
+
+export interface SavePayload {
+  board: (0 | 1)[];
+  score: number;
+  combo: number;
+  highestCombo: number;
+  availableBlocks: NonNullable<GameState['availableBlocks']>;
+  status: GameState['status'];
+}
+
+function isBoard(payload: unknown): payload is (0 | 1)[] {
+  return (
+    Array.isArray(payload) &&
+    payload.length === BOARD_SIZE * BOARD_SIZE &&
+    payload.every(cell => cell === 0 || cell === 1)
+  );
+}
+
+function isShapeBlock(payload: unknown): boolean {
+  if (typeof payload !== 'object' || payload === null) {
+    return false;
+  }
+  const candidate = payload as { id?: unknown; cells?: unknown; width?: unknown; height?: unknown };
+  return (
+    typeof candidate.id === 'string' &&
+    Array.isArray(candidate.cells) &&
+    candidate.cells.every(
+      cell =>
+        typeof cell === 'object' &&
+        cell !== null &&
+        Number.isInteger((cell as { row?: unknown }).row) &&
+        Number.isInteger((cell as { column?: unknown }).column),
+    ) &&
+    typeof candidate.width === 'number' &&
+    typeof candidate.height === 'number'
+  );
+}
+
+export function validateSavePayload(payload: unknown): payload is SavePayload {
+  if (typeof payload !== 'object' || payload === null) {
+    return false;
+  }
+  const candidate = payload as Partial<SavePayload>;
+  return (
+    isBoard(candidate.board) &&
+    typeof candidate.score === 'number' &&
+    typeof candidate.combo === 'number' &&
+    typeof candidate.highestCombo === 'number' &&
+    Array.isArray(candidate.availableBlocks) &&
+    candidate.availableBlocks.length <= BLOCKS_PER_SET &&
+    candidate.availableBlocks.every(isShapeBlock) &&
+    (candidate.status === 'active' || candidate.status === 'gameOver')
+  );
+}
+
+export function toSavePayload(state: GameState): SavePayload {
+  return {
+    board: state.board.slice(),
+    score: state.score,
+    combo: state.combo,
+    highestCombo: state.highestCombo,
+    availableBlocks: state.availableBlocks,
+    status: state.status,
+  };
+}
+
+export async function saveGame(state: GameState): Promise<void> {
+  try {
+    await AsyncStorage.setItem(
+      STORAGE_KEYS.gameState,
+      JSON.stringify(toSavePayload(state)),
+    );
+  } catch {
+    // Persistence is best-effort offline; a failed write is non-fatal.
+  }
+}
+
+export async function loadSavedGame(): Promise<GameState | null> {
+  try {
+    const raw = await AsyncStorage.getItem(STORAGE_KEYS.gameState);
+    if (!raw) {
+      return null;
+    }
+    const parsed: unknown = JSON.parse(raw);
+    if (!validateSavePayload(parsed)) {
+      return null;
+    }
+    return {
+      board: parsed.board,
+      score: parsed.score,
+      combo: parsed.combo,
+      highestCombo: parsed.highestCombo,
+      bestScore: await loadBestScore(),
+      availableBlocks: parsed.availableBlocks,
+      status: parsed.status,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function clearSave(): Promise<void> {
+  try {
+    await AsyncStorage.removeItem(STORAGE_KEYS.gameState);
+  } catch {
+    // Best-effort removal; non-fatal.
+  }
+}
+
+export async function saveBestScore(score: number): Promise<void> {
+  try {
+    await AsyncStorage.setItem(STORAGE_KEYS.bestScore, String(score));
+  } catch {
+    // Best-effort persistence.
+  }
+}
+
+export async function loadBestScore(): Promise<number> {
+  try {
+    const raw = await AsyncStorage.getItem(STORAGE_KEYS.bestScore);
+    const parsed = raw === null ? 0 : Number.parseInt(raw, 10);
+    return Number.isFinite(parsed) ? parsed : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function getDefaultState(bestScore: number, status: 'active' | 'gameOver'): GameState {
+  return {
+    board: createEmptyBoard(),
+    score: 0,
+    bestScore,
+    combo: 0,
+    highestCombo: 0,
+    availableBlocks: [],
+    status,
+  };
+}

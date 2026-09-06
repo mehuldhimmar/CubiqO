@@ -1,44 +1,124 @@
-/**
- * Sample React Native App
- * https://github.com/facebook/react-native
- *
- * @format
- */
-
-import { NewAppScreen } from '@react-native/new-app-screen';
-import { StatusBar, StyleSheet, useColorScheme, View } from 'react-native';
-import {
-  SafeAreaProvider,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, StatusBar, StyleSheet, View } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { useGame } from './src/hooks/useGame';
+import { useSettings } from './src/hooks/useSettings';
+import { HomeScreen } from './src/ui/screens/HomeScreen';
+import { GameScreen } from './src/ui/screens/GameScreen';
+import { GameOverScreen } from './src/ui/screens/GameOverScreen';
+import { SettingsScreen } from './src/ui/screens/SettingsScreen';
+import { isAllowedFrom, type Screen } from './src/ui/navigation/AppNavigation';
+import { colors } from './src/ui/theme';
 
 function App() {
-  const isDarkMode = useColorScheme() === 'dark';
+  const {
+    game,
+    bestScore,
+    hasSavedGame,
+    ready,
+    selectedIndex,
+    startNewGame,
+    continueGame,
+    place,
+    selectBlock,
+    resetToHome,
+  } = useGame();
+  const { settings, updateSettings } = useSettings();
+
+  const [screen, setScreen] = useState<Screen>('loading');
+
+  const navigate = (target: Screen) => {
+    setScreen(current => (isAllowedFrom(current, target) ? target : current));
+  };
+
+  useEffect(() => {
+    if (ready && screen === 'loading') {
+      setScreen('home');
+    }
+  }, [ready, screen]);
+
+  useEffect(() => {
+    if (game && game.status === 'gameOver') {
+      setScreen('gameOver');
+    }
+  }, [game]);
 
   return (
     <SafeAreaProvider>
-      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-      <AppContent />
+      <StatusBar barStyle="light-content" />
+      <SafeAreaView style={styles.safeArea}>
+        {screen === 'loading' ? (
+          <View style={styles.center}>
+            <ActivityIndicator color={colors.accent} size="large" />
+          </View>
+        ) : null}
+
+        {screen === 'home' ? (
+          <HomeScreen
+            bestScore={bestScore}
+            hasSavedGame={hasSavedGame}
+            onPlay={() => {
+              startNewGame();
+              navigate('game');
+            }}
+            onContinue={() => {
+              continueGame().catch(() => {});
+              navigate('game');
+            }}
+            onSettings={() => navigate('settings')}
+          />
+        ) : null}
+
+        {screen === 'game' && game ? (
+          <GameScreen
+            game={game}
+            selectedIndex={selectedIndex}
+            selectBlock={selectBlock}
+            place={place}
+            onHome={() => {
+              resetToHome();
+              navigate('home');
+            }}
+          />
+        ) : screen === 'game' ? (
+          <View style={styles.center}>
+            <ActivityIndicator color={colors.accent} size="large" />
+          </View>
+        ) : null}
+
+        {screen === 'gameOver' && game ? (
+          <GameOverScreen
+            game={game}
+            onPlayAgain={() => {
+              startNewGame();
+              navigate('game');
+            }}
+            onHome={() => navigate('home')}
+          />
+        ) : null}
+
+        {screen === 'settings' ? (
+          <SettingsScreen
+            settings={settings}
+            updateSettings={updateSettings}
+            onBack={() => navigate('home')}
+          />
+        ) : null}
+      </SafeAreaView>
     </SafeAreaProvider>
   );
 }
 
-function AppContent() {
-  const safeAreaInsets = useSafeAreaInsets();
-
-  return (
-    <View style={styles.container}>
-      <NewAppScreen
-        templateFileName="App.tsx"
-        safeAreaInsets={safeAreaInsets}
-      />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  container: {
+  safeArea: {
     flex: 1,
+    backgroundColor: colors.background,
+  },
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.background,
   },
 });
 

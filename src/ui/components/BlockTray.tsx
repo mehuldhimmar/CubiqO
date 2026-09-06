@@ -1,0 +1,133 @@
+import { useMemo } from 'react';
+import { PanResponder, StyleSheet, View } from 'react-native';
+import type { GestureResponderEvent } from 'react-native';
+import type { ShapeDefinition } from '../../engine';
+import { trayColor, BlockPiece } from './BlockPiece';
+import { colors, radius, spacing } from '../theme';
+
+interface DragStartInfo {
+  pageX: number;
+  pageY: number;
+}
+
+export interface DraggableBlockHandlers {
+  onDragStart: (index: number, info: DragStartInfo) => void;
+  onDragMove: (x: number, y: number) => void;
+  onDragEnd: (x: number, y: number) => void;
+}
+
+interface DraggableBlockProps extends DraggableBlockHandlers {
+  index: number;
+  definition: ShapeDefinition;
+  selected: boolean;
+}
+
+export function DraggableBlock({
+  index,
+  definition,
+  selected,
+  onDragStart,
+  onDragMove,
+  onDragEnd,
+}: DraggableBlockProps) {
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: () => true,
+        onPanResponderGrant: (event: GestureResponderEvent) => {
+          onDragStart(index, {
+            pageX: event.nativeEvent.pageX,
+            pageY: event.nativeEvent.pageY,
+          });
+        },
+        onPanResponderMove: (event: GestureResponderEvent) => {
+          onDragMove(event.nativeEvent.pageX, event.nativeEvent.pageY);
+        },
+        onPanResponderRelease: (event: GestureResponderEvent) => {
+          onDragEnd(event.nativeEvent.pageX, event.nativeEvent.pageY);
+        },
+        onPanResponderTerminate: () => onDragEnd(0, 0),
+        onPanResponderTerminationRequest: () => false,
+      }),
+    [index, onDragStart, onDragMove, onDragEnd],
+  );
+
+  return (
+    <View
+      {...panResponder.panHandlers}
+      style={[styles.slot, selected && styles.slotSelected]}
+    >
+      <BlockPiece
+        definition={definition}
+        cellSize={20}
+        color={trayColor(index)}
+        style={selected ? styles.selected : undefined}
+      />
+    </View>
+  );
+}
+
+interface BlockTrayProps extends DraggableBlockHandlers {
+  blocks: ShapeDefinition[];
+  selectedIndex: number | null;
+}
+
+export function BlockTray({
+  blocks,
+  selectedIndex,
+  onDragStart,
+  onDragMove,
+  onDragEnd,
+}: BlockTrayProps) {
+  return (
+    <View style={styles.tray}>
+      {blocks.map((block, index) => (
+        <DraggableBlock
+          key={`${block.id}-${index}`}
+          index={index}
+          definition={block}
+          selected={selectedIndex === index}
+          onDragStart={onDragStart}
+          onDragMove={onDragMove}
+          onDragEnd={onDragEnd}
+        />
+      ))}
+      {Array.from({ length: Math.max(0, 3 - blocks.length) }).map((_, index) => (
+        <View key={`empty-${index}`} style={[styles.slot, styles.slotEmpty]} />
+      ))}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  tray: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: spacing.md,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    paddingVertical: spacing.md,
+    minHeight: 96,
+    marginTop: spacing.md,
+  },
+  slot: {
+    minWidth: 84,
+    minHeight: 68,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.sm,
+    backgroundColor: colors.surfaceAlt,
+  },
+  slotSelected: {
+    borderWidth: 2,
+    borderColor: colors.accent,
+  },
+  slotEmpty: {
+    opacity: 0.35,
+  },
+  selected: {
+    transform: [{ scale: 1.08 }],
+  },
+});
