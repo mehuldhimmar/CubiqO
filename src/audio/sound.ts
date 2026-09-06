@@ -1,43 +1,41 @@
-// Dynamically require react-native-sound to guard against the case where the
-// native module is unavailable (e.g. New Architecture + TurboModules not yet
-// linked). The library's static class initialiser calls `RNSound.getDirectories()`
-// at import time, which throws if the native module resolves to the error-proxy.
-// A crashed import kills the entire JS bundle and produces a white screen before
-// React even mounts.
-let Sound: typeof import('react-native-sound') extends { default: infer T } ? T : never;
-let soundAvailable = false;
+import { Image, Platform } from 'react-native';
+import Sound from 'react-native-sound';
+import placeAsset from '../assets/sounds/place.mp3';
+import clearAsset from '../assets/sounds/clear.mp3';
+import gameOverAsset from '../assets/sounds/gameover.mp3';
+import congratsAsset from '../assets/sounds/congratulations.mp3';
 
-try {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const mod = require('react-native-sound');
-  Sound = mod.default ?? mod;
-  // Trigger MAIN_BUNDLE access (static initialiser) here so we catch it now.
-  void Sound.MAIN_BUNDLE;
-  soundAvailable = true;
-} catch {
-  // react-native-sound native module not available; audio will be silenced.
-  soundAvailable = false;
-}
+type SoundName = 'place' | 'clear' | 'gameover' | 'congratulations';
 
-type SoundInstance = InstanceType<typeof Sound>;
-type SoundName = 'place' | 'clear' | 'gameover';
+const IS_ANDROID = Platform.OS === 'android';
+
+const ASSETS: Record<SoundName, number> = {
+  place: placeAsset,
+  clear: clearAsset,
+  gameover: gameOverAsset,
+  congratulations: congratsAsset,
+};
 
 class SoundManager {
-  private loaded: Partial<Record<SoundName, SoundInstance>> = {};
-  private assets?: Record<SoundName, string>;
+  private loaded: Partial<Record<SoundName, Sound>> = {};
 
-  private load(name: SoundName, asset: string): void {
-    if (!soundAvailable || this.loaded[name]) {
+  private load(name: SoundName): void {
+    if (this.loaded[name]) {
       return;
     }
     try {
-      const sound = new Sound(asset, Sound.MAIN_BUNDLE, (error: Error | null) => {
-        if (error) {
-          // Missing/incompatible asset: fail silently and never autoplay.
-          return;
+      const onError = (error: Error | null): void => {
+        if (!error) {
+          this.loaded[name] = sound;
         }
-        this.loaded[name] = sound;
-      });
+      };
+      let sound: Sound;
+      if (IS_ANDROID) {
+        sound = new Sound(name, Sound.MAIN_BUNDLE, onError);
+      } else {
+        const uri = Image.resolveAssetSource(ASSETS[name])?.uri ?? '';
+        sound = new Sound(uri, onError);
+      }
     } catch {
       // Graceful degradation — sound simply won't play.
     }
@@ -59,32 +57,26 @@ class SoundManager {
   }
 
   place(): void {
-    if (!this.assets?.place) {
-      return;
-    }
-    this.load('place', this.assets.place);
+    this.load('place');
     this.play('place');
   }
 
   clear(): void {
-    if (!this.assets?.clear) {
-      return;
-    }
-    this.load('clear', this.assets.clear);
+    this.load('clear');
     this.play('clear');
   }
 
   gameOver(): void {
-    if (!this.assets?.gameover) {
-      return;
-    }
-    this.load('gameover', this.assets.gameover);
+    this.load('gameover');
     this.play('gameover');
   }
 
-  prepare(assets: Record<SoundName, string>): void {
-    this.assets = assets;
+  congratulations(): void {
+    this.load('congratulations');
+    this.play('congratulations');
   }
 }
+
+Sound.setCategory('Playback', false);
 
 export const soundManager = new SoundManager();

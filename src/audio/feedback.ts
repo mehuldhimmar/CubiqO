@@ -38,7 +38,7 @@ class FeedbackManager {
 
   levelUp(): void {
     if (this.settings.soundEnabled) {
-      soundManager.clear();
+      soundManager.congratulations();
     }
     this.haptic();
   }
