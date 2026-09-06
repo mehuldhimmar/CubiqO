@@ -25,6 +25,10 @@ export interface GameState {
   bestScore: number;
   combo: number;
   highestCombo: number;
+  level: number;
+  linesClearedInLevel: number;
+  totalLinesCleared: number;
+  scoreAtLevelStart: number;
   availableBlocks: ShapeDefinition[];
   status: GameStatus;
 }
@@ -41,7 +45,10 @@ export interface MoveResult {
   linesCleared: number;
   comboAfterMove: number;
   scoreGained: number;
+  levelScore: number;
   placed: boolean;
+  levelCompleted: boolean;
+  newLevel: number;
 }
 
 export interface SavedGamePayload {
@@ -49,6 +56,10 @@ export interface SavedGamePayload {
   score: number;
   combo: number;
   highestCombo: number;
+  level?: number;
+  linesClearedInLevel?: number;
+  totalLinesCleared?: number;
+  scoreAtLevelStart?: number;
   availableBlocks: ShapeDefinition[];
   status: GameStatus;
 }

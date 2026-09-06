@@ -1,6 +1,7 @@
 import { applyMove, checkGameOver, hasAnyValidMove, startNewGame } from '../game';
 import { createEmptyBoard, setCell } from '../board';
 import { BOARD_SIZE } from '../constants';
+import { linesRequiredForLevel, MAX_LEVEL } from '../levels';
 import type { Board, GameState, ShapeDefinition } from '../types';
 
 const single: ShapeDefinition = {
@@ -32,17 +33,57 @@ const bigSquare: ShapeDefinition = {
   height: 2,
 };
 
-function stateWith(blocks: ShapeDefinition[], board?: Board): GameState {
+function stateWith(
+  blocks: ShapeDefinition[],
+  board?: Board,
+  overrides: Partial<
+    Pick<
+      GameState,
+      | 'score'
+      | 'bestScore'
+      | 'level'
+      | 'linesClearedInLevel'
+      | 'totalLinesCleared'
+      | 'scoreAtLevelStart'
+    >
+  > = {},
+): GameState {
   return {
     board: board ?? createEmptyBoard(),
     score: 0,
     bestScore: 0,
     combo: 0,
     highestCombo: 0,
+    level: 1,
+    linesClearedInLevel: 0,
+    totalLinesCleared: 0,
+    scoreAtLevelStart: 0,
     availableBlocks: blocks,
     status: 'active',
+    ...overrides,
   };
 }
+
+const vline2: ShapeDefinition = {
+  id: 'vline-2',
+  cells: [
+    { row: 0, column: 0 },
+    { row: 1, column: 0 },
+  ],
+  width: 1,
+  height: 2,
+};
+
+function boardWithSingleGap(gapColumn: number, row: number): Board {
+  let board = createEmptyBoard();
+  for (let column = 0; column < BOARD_SIZE; column += 1) {
+    if (column !== gapColumn) {
+      board = setCell(board, row, column);
+    }
+  }
+  return board;
+}
+
 
 describe('game orchestration', () => {
   it('starts a new game with an empty board, zero score and 3 blocks', () => {
@@ -53,6 +94,21 @@ describe('game orchestration', () => {
     expect(game.combo).toBe(0);
     expect(game.availableBlocks).toHaveLength(3);
     expect(game.status).toBe('active');
+    expect(game.level).toBe(1);
+    expect(game.linesClearedInLevel).toBe(0);
+    expect(game.totalLinesCleared).toBe(0);
+  });
+
+  it('starts a new game at the requested level', () => {
+    const game = startNewGame(0, () => [single], 42);
+    expect(game.level).toBe(42);
+    expect(game.linesClearedInLevel).toBe(0);
+    expect(game.totalLinesCleared).toBe(0);
+  });
+
+  it('clamps an out-of-range starting level', () => {
+    expect(startNewGame(0, () => [single], 2000).level).toBe(MAX_LEVEL);
+    expect(startNewGame(0, () => [single], 0).level).toBe(1);
   });
 
   it('an invalid move returns the unchanged state', () => {
@@ -155,5 +211,108 @@ describe('game orchestration', () => {
     expect(result.placed).toBe(true);
     expect(result.linesCleared).toBe(0);
     expect(result.state.status).toBe('gameOver');
+  });
+
+  it('accumulates lines cleared into the current level counter', () => {
+    let game = stateWith([single], boardWithSingleGap(7, 0));
+
+    game = applyMove(game, 0, { row: 0, column: 7 }).state;
+    expect(game.linesClearedInLevel).toBe(1);
+    expect(game.totalLinesCleared).toBe(1);
+    expect(game.level).toBe(1);
+  });
+
+  it('advances to the next level once the line target is met', () => {
+    const game = stateWith(
+      [single],
+      boardWithSingleGap(7, 1),
+      {
+        linesClearedInLevel: linesRequiredForLevel(1) - 1,
+        totalLinesCleared: linesRequiredForLevel(1) - 1,
+      },
+    );
+
+    const result = applyMove(game, 0, { row: 1, column: 7 });
+    expect(result.placed).toBe(true);
+    expect(result.linesCleared).toBe(1);
+    expect(result.levelCompleted).toBe(true);
+    expect(result.newLevel).toBe(2);
+    expect(result.state.level).toBe(2);
+    expect(result.state.linesClearedInLevel).toBe(0);
+    expect(result.state.totalLinesCleared).toBe(linesRequiredForLevel(1));
+  });
+
+  it('starts a completed level on a fresh board with a new tray', () => {
+    const game = stateWith([single], boardWithSingleGap(7, 0), {
+      linesClearedInLevel: linesRequiredForLevel(1) - 1,
+    });
+
+    const result = applyMove(game, 0, { row: 0, column: 7 }, () => [
+      bigSquare,
+      bigSquare,
+      bigSquare,
+    ]);
+    expect(result.levelCompleted).toBe(true);
+    expect(result.state.level).toBe(2);
+    expect(result.state.board.every(cell => cell === 0)).toBe(true);
+    expect(result.state.availableBlocks).toHaveLength(3);
+    expect(result.state.availableBlocks.every(block => block.id === 'square-2')).toBe(true);
+    expect(result.state.combo).toBe(0);
+    expect(result.state.scoreAtLevelStart).toBe(result.state.score);
+  });
+
+  it('carries surplus cleared lines into the next level', () => {
+    let board = createEmptyBoard();
+    for (let column = 1; column < BOARD_SIZE; column += 1) {
+      board = setCell(board, 0, column);
+      board = setCell(board, 1, column);
+    }
+    const game = stateWith(
+      [vline2],
+      board,
+      { linesClearedInLevel: linesRequiredForLevel(1) - 1 },
+    );
+
+    const result = applyMove(game, 0, { row: 0, column: 0 });
+    expect(result.linesCleared).toBe(2);
+    expect(result.levelCompleted).toBe(true);
+    expect(result.newLevel).toBe(2);
+    expect(result.state.linesClearedInLevel).toBe(1);
+    expect(result.state.board.every(cell => cell === 0)).toBe(true);
+  });
+
+  it('does not advance beyond the maximum level', () => {
+    const maxTarget = linesRequiredForLevel(MAX_LEVEL);
+    const game = stateWith(
+      [single],
+      boardWithSingleGap(7, 0),
+      { level: MAX_LEVEL, linesClearedInLevel: maxTarget - 1 },
+    );
+
+    const result = applyMove(game, 0, { row: 0, column: 7 });
+    expect(result.levelCompleted).toBe(false);
+    expect(result.newLevel).toBe(MAX_LEVEL);
+    expect(result.state.level).toBe(MAX_LEVEL);
+    expect(result.state.linesClearedInLevel).toBe(maxTarget);
+  });
+
+  it('reports the score earned within the completed level', () => {
+    const earnedBefore = 150;
+    const game = stateWith(
+      [single],
+      boardWithSingleGap(7, 1),
+      {
+        score: earnedBefore,
+        bestScore: earnedBefore,
+        linesClearedInLevel: linesRequiredForLevel(1) - 1,
+        totalLinesCleared: linesRequiredForLevel(1) - 1,
+        scoreAtLevelStart: earnedBefore - 90,
+      },
+    );
+
+    const result = applyMove(game, 0, { row: 1, column: 7 });
+    expect(result.levelCompleted).toBe(true);
+    expect(result.levelScore).toBe(90 + result.scoreGained);
+    expect(result.state.scoreAtLevelStart).toBe(result.state.score);
   });
 });

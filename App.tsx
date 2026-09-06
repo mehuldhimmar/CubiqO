@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StatusBar, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { useGame } from './src/hooks/useGame';
+import { useGame, type LevelCompleteInfo } from './src/hooks/useGame';
 import { useSettings } from './src/hooks/useSettings';
 import { HomeScreen } from './src/ui/screens/HomeScreen';
 import { GameScreen } from './src/ui/screens/GameScreen';
+import { LevelCompleteScreen } from './src/ui/screens/LevelCompleteScreen';
 import { GameOverScreen } from './src/ui/screens/GameOverScreen';
 import { SettingsScreen } from './src/ui/screens/SettingsScreen';
 import { isAllowedFrom, type Screen } from './src/ui/navigation/AppNavigation';
@@ -14,6 +15,7 @@ function App() {
   const {
     game,
     bestScore,
+    levelProgress,
     hasSavedGame,
     ready,
     selectedIndex,
@@ -26,9 +28,15 @@ function App() {
   const { settings, updateSettings } = useSettings();
 
   const [screen, setScreen] = useState<Screen>('loading');
+  const [completeInfo, setCompleteInfo] = useState<LevelCompleteInfo | null>(null);
 
   const navigate = (target: Screen) => {
     setScreen(current => (isAllowedFrom(current, target) ? target : current));
+  };
+
+  const handleLevelComplete = (info: LevelCompleteInfo) => {
+    setCompleteInfo(info);
+    navigate('levelComplete');
   };
 
   useEffect(() => {
@@ -56,6 +64,7 @@ function App() {
         {screen === 'home' ? (
           <HomeScreen
             bestScore={bestScore}
+            level={levelProgress}
             hasSavedGame={hasSavedGame}
             onPlay={() => {
               startNewGame();
@@ -75,6 +84,7 @@ function App() {
             selectedIndex={selectedIndex}
             selectBlock={selectBlock}
             place={place}
+            onLevelComplete={handleLevelComplete}
             onHome={() => {
               resetToHome();
               navigate('home');
@@ -84,6 +94,20 @@ function App() {
           <View style={styles.center}>
             <ActivityIndicator color={colors.accent} size="large" />
           </View>
+        ) : null}
+
+        {screen === 'levelComplete' && completeInfo ? (
+          <LevelCompleteScreen
+            info={completeInfo}
+            onNextLevel={() => {
+              setCompleteInfo(null);
+              navigate('game');
+            }}
+            onHome={() => {
+              setCompleteInfo(null);
+              navigate('home');
+            }}
+          />
         ) : null}
 
         {screen === 'gameOver' && game ? (

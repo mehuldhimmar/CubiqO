@@ -3,6 +3,7 @@ export * from './constants';
 export * from './board';
 export * from './shapes';
 export * from './generator';
+export * from './levels';
 export * from './placement';
 export * from './lines';
 export * from './scoring';

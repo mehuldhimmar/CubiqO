@@ -36,6 +36,13 @@ class FeedbackManager {
     this.haptic();
   }
 
+  levelUp(): void {
+    if (this.settings.soundEnabled) {
+      soundManager.clear();
+    }
+    this.haptic();
+  }
+
   gameOver(): void {
     if (this.settings.soundEnabled) {
       soundManager.gameOver();

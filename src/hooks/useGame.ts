@@ -1,24 +1,44 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { applyMove, startNewGame } from '../engine';
+import { applyMove, createLevelGenerator, startNewGame } from '../engine';
 import type { BoardCell, GameState } from '../engine';
 import {
   clearSave,
   loadBestScore,
+  loadLevelProgress,
   loadSavedGame,
   saveBestScore,
   saveGame,
+  saveLevelProgress,
 } from '../storage/gameSave';
 import { feedbackManager } from '../audio/feedback';
+
+export interface LevelCompleteInfo {
+  completedLevel: number;
+  nextLevel: number;
+  levelScore: number;
+  score: number;
+  bestScore: number;
+  highestCombo: number;
+  totalLinesCleared: number;
+}
+
+export interface PlaceOutcome {
+  placed: boolean;
+  levelCompleted: boolean;
+  newLevel: number;
+  levelCompleteInfo?: LevelCompleteInfo;
+}
 
 export interface UseGameResult {
   game: GameState | null;
   bestScore: number;
+  levelProgress: number;
   hasSavedGame: boolean;
   ready: boolean;
   selectedIndex: number | null;
   startNewGame: () => void;
   continueGame: () => Promise<void>;
-  place: (blockIndex: number, origin: BoardCell) => boolean;
+  place: (blockIndex: number, origin: BoardCell) => PlaceOutcome;
   selectBlock: (blockIndex: number | null) => void;
   resetToHome: () => void;
 }
@@ -30,12 +50,14 @@ function isResumable(state: GameState | null): boolean {
 export function useGame(): UseGameResult {
   const [game, setGame] = useState<GameState | null>(null);
   const [bestScore, setBestScore] = useState(0);
+  const [levelProgress, setLevelProgress] = useState(1);
   const [hasSavedGame, setHasSavedGame] = useState(false);
   const [ready, setReady] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
 
   const gameRef = useRef<GameState | null>(game);
   const bestScoreRef = useRef<number>(bestScore);
+  const levelProgressRef = useRef<number>(levelProgress);
   const savedExistsRef = useRef<boolean>(hasSavedGame);
 
   useEffect(() => {
@@ -47,21 +69,41 @@ export function useGame(): UseGameResult {
   }, [bestScore]);
 
   useEffect(() => {
+    levelProgressRef.current = levelProgress;
+  }, [levelProgress]);
+
+  useEffect(() => {
     savedExistsRef.current = hasSavedGame;
   }, [hasSavedGame]);
+
+  const updateLevelProgress = useCallback((level: number) => {
+    if (level <= levelProgressRef.current) {
+      return;
+    }
+    levelProgressRef.current = level;
+    setLevelProgress(level);
+    saveLevelProgress(level).catch(() => {});
+  }, []);
 
   useEffect(() => {
     let mounted = true;
     (async () => {
-      const [storedBestScore, savedGame] = await Promise.all([
+      const [storedBestScore, savedGame, storedLevelProgress] = await Promise.all([
         loadBestScore(),
         loadSavedGame(),
+        loadLevelProgress(),
       ]);
       if (!mounted) {
         return;
       }
       setBestScore(storedBestScore);
       bestScoreRef.current = storedBestScore;
+      const mergedProgress = Math.max(storedLevelProgress, savedGame?.level ?? 1);
+      setLevelProgress(mergedProgress);
+      levelProgressRef.current = mergedProgress;
+      if (mergedProgress > storedLevelProgress) {
+        saveLevelProgress(mergedProgress).catch(() => {});
+      }
       setHasSavedGame(isResumable(savedGame));
       savedExistsRef.current = isResumable(savedGame);
       setReady(true);
@@ -72,7 +114,12 @@ export function useGame(): UseGameResult {
   }, []);
 
   const startNewGameGame = useCallback(() => {
-    const fresh = startNewGame(bestScoreRef.current);
+    const startLevel = levelProgressRef.current;
+    const fresh = startNewGame(
+      bestScoreRef.current,
+      createLevelGenerator(startLevel),
+      startLevel,
+    );
     setGame(fresh);
     gameRef.current = fresh;
     setSelectedIndex(null);
@@ -90,45 +137,75 @@ export function useGame(): UseGameResult {
     gameRef.current = saved;
     setBestScore(saved.bestScore);
     bestScoreRef.current = saved.bestScore;
+    updateLevelProgress(saved.level);
     setSelectedIndex(null);
-  }, []);
+  }, [updateLevelProgress]);
 
-  const place = useCallback((blockIndex: number, origin: BoardCell): boolean => {
-    const current = gameRef.current;
-    if (!current) {
-      return false;
-    }
-    const result = applyMove(current, blockIndex, origin);
-    if (!result.placed) {
-      return false;
-    }
+  const place = useCallback(
+    (blockIndex: number, origin: BoardCell): PlaceOutcome => {
+      const current = gameRef.current;
+      if (!current) {
+        return { placed: false, levelCompleted: false, newLevel: 0 };
+      }
+      const result = applyMove(
+        current,
+        blockIndex,
+        origin,
+        createLevelGenerator(current.level),
+      );
+      if (!result.placed) {
+        return { placed: false, levelCompleted: false, newLevel: current.level };
+      }
 
-    setGame(result.state);
-    gameRef.current = result.state;
+      setGame(result.state);
+      gameRef.current = result.state;
 
-    if (result.linesCleared > 0) {
-      feedbackManager.lineClear();
-    } else {
-      feedbackManager.place();
-    }
+      if (result.linesCleared > 0) {
+        feedbackManager.lineClear();
+      } else {
+        feedbackManager.place();
+      }
+      if (result.levelCompleted) {
+        feedbackManager.levelUp();
+        updateLevelProgress(result.newLevel);
+      }
 
-    if (result.state.bestScore > bestScoreRef.current) {
-      bestScoreRef.current = result.state.bestScore;
-      setBestScore(result.state.bestScore);
-      saveBestScore(result.state.bestScore).catch(() => {});
-    }
+      if (result.state.bestScore > bestScoreRef.current) {
+        bestScoreRef.current = result.state.bestScore;
+        setBestScore(result.state.bestScore);
+        saveBestScore(result.state.bestScore).catch(() => {});
+      }
 
-    if (result.state.status === 'gameOver') {
-      feedbackManager.gameOver();
-      setHasSavedGame(false);
-      savedExistsRef.current = false;
-      clearSave().catch(() => {});
-    } else {
-      saveGame(result.state).catch(() => {});
-    }
+      if (result.state.status === 'gameOver') {
+        feedbackManager.gameOver();
+        setHasSavedGame(false);
+        savedExistsRef.current = false;
+        clearSave().catch(() => {});
+      } else {
+        saveGame(result.state).catch(() => {});
+      }
 
-    return true;
-  }, []);
+      const levelCompleteInfo: LevelCompleteInfo | undefined = result.levelCompleted
+        ? {
+            completedLevel: result.newLevel - 1,
+            nextLevel: result.newLevel,
+            levelScore: result.levelScore,
+            score: result.state.score,
+            bestScore: result.state.bestScore,
+            highestCombo: result.state.highestCombo,
+            totalLinesCleared: result.state.totalLinesCleared,
+          }
+        : undefined;
+
+      return {
+        placed: true,
+        levelCompleted: result.levelCompleted,
+        newLevel: result.newLevel,
+        levelCompleteInfo,
+      };
+    },
+    [updateLevelProgress],
+  );
 
   const selectBlock = useCallback((blockIndex: number | null) => {
     setSelectedIndex(blockIndex);
@@ -142,6 +219,7 @@ export function useGame(): UseGameResult {
   return {
     game,
     bestScore,
+    levelProgress,
     hasSavedGame,
     ready,
     selectedIndex,

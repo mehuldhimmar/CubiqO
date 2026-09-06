@@ -24,4 +24,18 @@ export const radius = {
   sm: 6,
   md: 12,
   lg: 20,
+  pill: 999,
+} as const;
+
+export const typography = {
+  screenTitle: { fontSize: 28, fontWeight: '800' },
+  subtitle: { fontSize: 14, fontWeight: '700', letterSpacing: 5, textTransform: 'uppercase' },
+  badge: { fontSize: 13, fontWeight: '700' },
+  label: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1.2 },
+  microLabel: { fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1 },
+  body: { fontSize: 15, fontWeight: '600' },
+  button: { fontSize: 17, fontWeight: '800', letterSpacing: 0.5 },
+  valueLarge: { fontSize: 30, fontWeight: '800' },
+  value: { fontSize: 20, fontWeight: '700' },
+  valueSmall: { fontSize: 18, fontWeight: '800' },
 } as const;

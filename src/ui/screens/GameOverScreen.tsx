@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { GameState } from '../../engine';
-import { colors, radius, spacing } from '../theme';
+import { colors, radius, spacing, typography } from '../theme';
 
 interface GameOverScreenProps {
   game: GameState;
@@ -40,6 +40,8 @@ export function GameOverScreen({ game, onPlayAgain, onHome }: GameOverScreenProp
         <Stat label="Final Score" value={game.score} />
         <Stat label="Best Score" value={game.bestScore} />
         <Stat label="Highest Combo" value={game.highestCombo} />
+        <Stat label="Level Reached" value={game.level} />
+        <Stat label="Lines Cleared" value={game.totalLinesCleared} />
       </View>
 
       <View style={styles.actions}>
@@ -69,14 +71,11 @@ const styles = StyleSheet.create({
   },
   title: {
     color: colors.danger,
-    fontSize: 40,
-    fontWeight: '800',
-    letterSpacing: 1,
+    ...typography.screenTitle,
   },
   newBest: {
     color: colors.accent,
-    fontSize: 18,
-    fontWeight: '700',
+    ...typography.valueSmall,
     marginTop: spacing.sm,
   },
   card: {
@@ -94,14 +93,11 @@ const styles = StyleSheet.create({
   },
   statLabel: {
     color: colors.textSecondary,
-    fontSize: 13,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
+    ...typography.label,
   },
   statValue: {
     color: colors.textPrimary,
-    fontSize: 30,
-    fontWeight: '800',
+    ...typography.valueLarge,
     marginTop: spacing.xs,
   },
   actions: {
@@ -119,8 +115,7 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     color: colors.textPrimary,
-    fontSize: 18,
-    fontWeight: '700',
+    ...typography.button,
   },
   buttonTextPrimary: {
     color: '#1A1400',

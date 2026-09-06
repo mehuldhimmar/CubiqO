@@ -1,13 +1,23 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { STORAGE_KEYS } from './keys';
 import type { GameState } from '../engine';
-import { createEmptyBoard, BOARD_SIZE, BLOCKS_PER_SET } from '../engine';
+import {
+  createEmptyBoard,
+  BOARD_SIZE,
+  BLOCKS_PER_SET,
+  clampLevel,
+  STARTING_LEVEL,
+} from '../engine';
 
 export interface SavePayload {
   board: (0 | 1)[];
   score: number;
   combo: number;
   highestCombo: number;
+  level?: number;
+  linesClearedInLevel?: number;
+  totalLinesCleared?: number;
+  scoreAtLevelStart?: number;
   availableBlocks: NonNullable<GameState['availableBlocks']>;
   status: GameState['status'];
 }
@@ -45,11 +55,18 @@ export function validateSavePayload(payload: unknown): payload is SavePayload {
     return false;
   }
   const candidate = payload as Partial<SavePayload>;
+  const optionalInt = (value: unknown): boolean =>
+    value === undefined ||
+    (typeof value === 'number' && Number.isFinite(value));
   return (
     isBoard(candidate.board) &&
     typeof candidate.score === 'number' &&
     typeof candidate.combo === 'number' &&
     typeof candidate.highestCombo === 'number' &&
+    optionalInt(candidate.level) &&
+    optionalInt(candidate.linesClearedInLevel) &&
+    optionalInt(candidate.totalLinesCleared) &&
+    optionalInt(candidate.scoreAtLevelStart) &&
     Array.isArray(candidate.availableBlocks) &&
     candidate.availableBlocks.length <= BLOCKS_PER_SET &&
     candidate.availableBlocks.every(isShapeBlock) &&
@@ -63,6 +80,10 @@ export function toSavePayload(state: GameState): SavePayload {
     score: state.score,
     combo: state.combo,
     highestCombo: state.highestCombo,
+    level: state.level,
+    linesClearedInLevel: state.linesClearedInLevel,
+    totalLinesCleared: state.totalLinesCleared,
+    scoreAtLevelStart: state.scoreAtLevelStart,
     availableBlocks: state.availableBlocks,
     status: state.status,
   };
@@ -95,6 +116,10 @@ export async function loadSavedGame(): Promise<GameState | null> {
       combo: parsed.combo,
       highestCombo: parsed.highestCombo,
       bestScore: await loadBestScore(),
+      level: clampLevel(parsed.level ?? STARTING_LEVEL),
+      linesClearedInLevel: parsed.linesClearedInLevel ?? 0,
+      totalLinesCleared: parsed.totalLinesCleared ?? 0,
+      scoreAtLevelStart: parsed.scoreAtLevelStart ?? 0,
       availableBlocks: parsed.availableBlocks,
       status: parsed.status,
     };
@@ -136,7 +161,29 @@ export function getDefaultState(bestScore: number, status: 'active' | 'gameOver'
     bestScore,
     combo: 0,
     highestCombo: 0,
+    level: STARTING_LEVEL,
+    linesClearedInLevel: 0,
+    totalLinesCleared: 0,
+    scoreAtLevelStart: 0,
     availableBlocks: [],
     status,
   };
+}
+
+export async function saveLevelProgress(level: number): Promise<void> {
+  try {
+    await AsyncStorage.setItem(STORAGE_KEYS.currentLevel, String(clampLevel(level)));
+  } catch {
+    // Best-effort persistence.
+  }
+}
+
+export async function loadLevelProgress(): Promise<number> {
+  try {
+    const raw = await AsyncStorage.getItem(STORAGE_KEYS.currentLevel);
+    const parsed = raw === null ? STARTING_LEVEL : Number.parseInt(raw, 10);
+    return clampLevel(parsed);
+  } catch {
+    return STARTING_LEVEL;
+  }
 }

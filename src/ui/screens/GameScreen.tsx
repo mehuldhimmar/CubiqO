@@ -1,20 +1,22 @@
 import { useCallback, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { BoardCell, GameState } from '../../engine';
-import { BOARD_SIZE } from '../../engine';
+import { BOARD_SIZE, linesRequiredForLevel } from '../../engine';
 import { targetCells } from '../../engine';
 import { Board, type BoardViewHandle } from '../components/Board';
 import { BlockTray, type DraggableBlockHandlers } from '../components/BlockTray';
 import { ScorePanel } from '../components/ScorePanel';
 import { BlockPiece, trayColor } from '../components/BlockPiece';
 import { usePlacementPreview, type BoardLayout } from '../../hooks/usePlacementPreview';
-import { colors, radius, spacing } from '../theme';
+import type { LevelCompleteInfo, PlaceOutcome } from '../../hooks/useGame';
+import { colors, radius, spacing, typography } from '../theme';
 
 interface GameScreenProps {
   game: GameState;
   selectedIndex: number | null;
   selectBlock: (index: number | null) => void;
-  place: (blockIndex: number, origin: BoardCell) => boolean;
+  place: (blockIndex: number, origin: BoardCell) => PlaceOutcome;
+  onLevelComplete: (info: LevelCompleteInfo) => void;
   onHome: () => void;
 }
 
@@ -24,7 +26,14 @@ interface DragState {
   y: number;
 }
 
-export function GameScreen({ game, selectedIndex, selectBlock, place, onHome }: GameScreenProps) {
+export function GameScreen({
+  game,
+  selectedIndex,
+  selectBlock,
+  place,
+  onLevelComplete,
+  onHome,
+}: GameScreenProps) {
   const boardRef = useRef<BoardViewHandle>(null);
   const [boardLayout, setBoardLayout] = useState<BoardLayout | null>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
@@ -72,16 +81,19 @@ export function GameScreen({ game, selectedIndex, selectBlock, place, onHome }: 
       if (block && boardLayout) {
         const resolution = resolvePlacement(boardLayout, block, { x, y });
         if (resolution.valid) {
-          const placedOk = place(index, resolution.origin);
-          if (placedOk) {
+          const outcome = place(index, resolution.origin);
+          if (outcome.placed) {
             animatePlacementPulse();
+            if (outcome.levelCompleted && outcome.levelCompleteInfo) {
+              onLevelComplete(outcome.levelCompleteInfo);
+            }
           }
         }
       }
       setDrag(null);
       selectBlock(null);
     },
-    [drag, game.availableBlocks, boardLayout, resolvePlacement, place, selectBlock, animatePlacementPulse],
+    [drag, game.availableBlocks, boardLayout, resolvePlacement, place, selectBlock, animatePlacementPulse, onLevelComplete],
   );
 
   const activeBlock =
@@ -121,7 +133,14 @@ export function GameScreen({ game, selectedIndex, selectBlock, place, onHome }: 
         </Pressable>
       </View>
 
-      <ScorePanel score={game.score} bestScore={game.bestScore} combo={game.combo} />
+      <ScorePanel
+        score={game.score}
+        bestScore={game.bestScore}
+        combo={game.combo}
+        level={game.level}
+        linesClearedInLevel={game.linesClearedInLevel}
+        linesForLevel={linesRequiredForLevel(game.level)}
+      />
 
       <View style={styles.boardArea}>
         <Animated.View style={[styles.boardPulseWrap, { transform: [{ scale: pulse }] }]}>
@@ -174,7 +193,7 @@ const styles = StyleSheet.create({
   },
   homeText: {
     color: colors.textSecondary,
-    fontWeight: '700',
+    ...typography.badge,
   },
   boardArea: {
     width: '100%',

@@ -1,6 +1,7 @@
 import { createEmptyBoard } from './board';
 import { BOARD_SIZE } from './constants';
 import { generateBlockSet } from './generator';
+import { clampLevel, linesRequiredForLevel, MAX_LEVEL, STARTING_LEVEL } from './levels';
 import { canPlace, placeBlock } from './placement';
 import { clearLines } from './lines';
 import { nextCombo, totalMoveScore } from './scoring';
@@ -11,13 +12,19 @@ export type BlockGenerator = () => ShapeDefinition[];
 export function startNewGame(
   bestScore: number = 0,
   generator: BlockGenerator = generateBlockSet,
+  level: number = STARTING_LEVEL,
 ): GameState {
+  const startingLevel = clampLevel(level);
   return {
     board: createEmptyBoard(),
     score: 0,
     bestScore,
     combo: 0,
     highestCombo: 0,
+    level: startingLevel,
+    linesClearedInLevel: 0,
+    totalLinesCleared: 0,
+    scoreAtLevelStart: 0,
     availableBlocks: generator(),
     status: 'active',
   };
@@ -64,7 +71,10 @@ export function applyMove(
     linesCleared: 0,
     comboAfterMove: state.combo,
     scoreGained: 0,
+    levelScore: 0,
     placed: false,
+    levelCompleted: false,
+    newLevel: state.level,
   });
 
   if (state.status === 'gameOver') {
@@ -84,18 +94,34 @@ export function applyMove(
   const gained = totalMoveScore(cellCount, clearing.linesCleared, newCombo);
 
   const remaining = removeBlockFromTray(state.availableBlocks, blockIndex);
+  let level = state.level;
+  let linesClearedInLevel = state.linesClearedInLevel + clearing.linesCleared;
+  let levelCompleted = false;
+  while (level < MAX_LEVEL && linesClearedInLevel >= linesRequiredForLevel(level)) {
+    linesClearedInLevel -= linesRequiredForLevel(level);
+    level += 1;
+    levelCompleted = true;
+  }
+
   const score = state.score + gained;
   const highestCombo = Math.max(state.highestCombo, newCombo);
   const bestScore = Math.max(state.bestScore, score);
+  const totalLinesCleared = state.totalLinesCleared + clearing.linesCleared;
+  const levelScore = score - state.scoreAtLevelStart;
 
-  const availableBlocks = remaining.length === 0 ? generator() : remaining;
+  const regenerateTray = levelCompleted || remaining.length === 0;
+  const availableBlocks = regenerateTray ? generator() : remaining;
 
   const nextState: GameState = {
-    board: clearing.board,
+    board: levelCompleted ? createEmptyBoard() : clearing.board,
     score,
     bestScore,
-    combo: newCombo,
+    combo: levelCompleted ? 0 : newCombo,
     highestCombo,
+    level,
+    linesClearedInLevel,
+    totalLinesCleared,
+    scoreAtLevelStart: levelCompleted ? score : state.scoreAtLevelStart,
     availableBlocks,
     status: 'active',
   };
@@ -105,6 +131,9 @@ export function applyMove(
     linesCleared: clearing.linesCleared,
     comboAfterMove: newCombo,
     scoreGained: gained,
+    levelScore,
     placed: true,
+    levelCompleted,
+    newLevel: level,
   };
 }

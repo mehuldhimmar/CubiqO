@@ -1,6 +1,6 @@
 import { StyleSheet, Switch, Text, View } from 'react-native';
 import type { AppSettings } from '../../engine';
-import { colors, radius, spacing } from '../theme';
+import { colors, radius, spacing, typography } from '../theme';
 
 interface SettingsScreenProps {
   settings: AppSettings;
@@ -59,8 +59,7 @@ const styles = StyleSheet.create({
   },
   title: {
     color: colors.textPrimary,
-    fontSize: 28,
-    fontWeight: '800',
+    ...typography.screenTitle,
     marginBottom: spacing.lg,
   },
   card: {
@@ -81,8 +80,7 @@ const styles = StyleSheet.create({
   },
   label: {
     color: colors.textPrimary,
-    fontSize: 17,
-    fontWeight: '600',
+    ...typography.body,
   },
   backButton: {
     marginTop: spacing.xl,
@@ -93,7 +91,6 @@ const styles = StyleSheet.create({
   },
   backText: {
     color: colors.textPrimary,
-    fontSize: 17,
-    fontWeight: '700',
+    ...typography.button,
   },
 });
