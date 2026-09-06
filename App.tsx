@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StatusBar, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import BootSplash from 'react-native-bootsplash';
 import { useGame, type LevelCompleteInfo } from './src/hooks/useGame';
 import { useSettings } from './src/hooks/useSettings';
 import { HomeScreen } from './src/ui/screens/HomeScreen';
@@ -8,6 +9,7 @@ import { GameScreen } from './src/ui/screens/GameScreen';
 import { LevelCompleteScreen } from './src/ui/screens/LevelCompleteScreen';
 import { GameOverScreen } from './src/ui/screens/GameOverScreen';
 import { SettingsScreen } from './src/ui/screens/SettingsScreen';
+import { SplashScreen } from './src/ui/screens/SplashScreen';
 import { isAllowedFrom, type Screen } from './src/ui/navigation/AppNavigation';
 import { colors } from './src/ui/theme';
 
@@ -56,9 +58,13 @@ function App() {
       <StatusBar barStyle="light-content" />
       <SafeAreaView style={styles.safeArea}>
         {screen === 'loading' ? (
-          <View style={styles.center}>
-            <ActivityIndicator color={colors.accent} size="large" />
-          </View>
+          <SplashScreen
+            ready={ready}
+            onComplete={() => {
+              BootSplash.hide({ fade: true });
+              setScreen('home');
+            }}
+          />
         ) : null}
 
         {screen === 'home' ? (

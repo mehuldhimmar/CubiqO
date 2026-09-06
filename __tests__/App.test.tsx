@@ -32,6 +32,7 @@ jest.mock('@react-native-async-storage/async-storage', () => {
 jest.mock('react-native-sound', () => {
   return class Sound {
     static MAIN_BUNDLE = '';
+    static setCategory = jest.fn();
     play = jest.fn();
     constructor() {
       // no-op stub for tests
@@ -41,6 +42,14 @@ jest.mock('react-native-sound', () => {
 
 jest.mock('react-native-haptic-feedback', () => ({
   default: { trigger: jest.fn() },
+}));
+
+jest.mock('react-native-bootsplash', () => ({
+  default: {
+    hide: jest.fn(() => Promise.resolve()),
+    show: jest.fn(() => Promise.resolve()),
+    isVisible: jest.fn(() => false),
+  },
 }));
 
 test('renders correctly', async () => {
