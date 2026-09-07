@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import { PanResponder, StyleSheet, View } from 'react-native';
 import type { GestureResponderEvent } from 'react-native';
 import type { ShapeDefinition } from '../../engine';
@@ -14,6 +14,7 @@ export interface DraggableBlockHandlers {
   onDragStart: (index: number, info: DragStartInfo) => void;
   onDragMove: (x: number, y: number) => void;
   onDragEnd: (x: number, y: number) => void;
+  onDragCancel?: () => void;
 }
 
 interface DraggableBlockProps extends DraggableBlockHandlers {
@@ -55,13 +56,14 @@ const createStyles = (theme: Palette) =>
     },
   });
 
-export function DraggableBlock({
+export const DraggableBlock = memo(function DraggableBlockImpl({
   index,
   definition,
   selected,
   onDragStart,
   onDragMove,
   onDragEnd,
+  onDragCancel,
 }: DraggableBlockProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
@@ -82,10 +84,10 @@ export function DraggableBlock({
         onPanResponderRelease: (event: GestureResponderEvent) => {
           onDragEnd(event.nativeEvent.pageX, event.nativeEvent.pageY);
         },
-        onPanResponderTerminate: () => onDragEnd(0, 0),
+        onPanResponderTerminate: () => onDragCancel?.(),
         onPanResponderTerminationRequest: () => false,
       }),
-    [index, onDragStart, onDragMove, onDragEnd],
+    [index, onDragStart, onDragMove, onDragEnd, onDragCancel],
   );
 
   return (
@@ -101,7 +103,7 @@ export function DraggableBlock({
       />
     </View>
   );
-}
+});
 
 interface BlockTrayProps extends DraggableBlockHandlers {
   blocks: ShapeDefinition[];
@@ -114,6 +116,7 @@ export function BlockTray({
   onDragStart,
   onDragMove,
   onDragEnd,
+  onDragCancel,
 }: BlockTrayProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
@@ -128,6 +131,7 @@ export function BlockTray({
           onDragStart={onDragStart}
           onDragMove={onDragMove}
           onDragEnd={onDragEnd}
+          onDragCancel={onDragCancel}
         />
       ))}
       {Array.from({ length: Math.max(0, 3 - blocks.length) }).map((_, index) => (

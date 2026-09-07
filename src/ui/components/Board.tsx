@@ -1,9 +1,9 @@
-import { forwardRef, useCallback, useMemo, useState, type ElementRef } from 'react';
+import { forwardRef, memo, useCallback, useMemo, useState, type ElementRef } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import type { Board as BoardData } from '../../engine';
 import { BOARD_SIZE } from '../../engine';
 import { Cell } from './Cell';
-import { useTheme, type Palette, radius } from '../theme';
+import { useTheme, colors, type Palette, radius } from '../theme';
 
 const BOARD_PADDING = 12;
 
@@ -16,6 +16,77 @@ interface BoardProps {
   overlayValid?: boolean;
   onPress?: (cellIndex: number) => void;
 }
+
+interface BoardGridProps {
+  board: BoardData;
+  filledColor?: string;
+  cellSize: number;
+  pitch: number;
+  offset: number;
+}
+
+const BoardGrid = memo(function BoardGridImpl({
+  board,
+  filledColor,
+  cellSize,
+  pitch,
+  offset,
+}: BoardGridProps) {
+  return (
+    <>
+      {board.map((value, index) => {
+        const row = Math.floor(index / BOARD_SIZE);
+        const column = index % BOARD_SIZE;
+        return (
+          <View
+            key={index}
+            style={[
+              styles.cellSlot,
+              { left: offset + column * pitch, top: offset + row * pitch },
+            ]}
+          >
+            <Cell filled={value === 1} color={filledColor} size={cellSize} />
+          </View>
+        );
+      })}
+    </>
+  );
+});
+
+interface BoardOverlayProps {
+  overlayCells: number[];
+  overlayValid: boolean;
+  pitch: number;
+  offset: number;
+}
+
+const BoardOverlay = memo(function BoardOverlayImpl({
+  overlayCells,
+  overlayValid,
+  pitch,
+  offset,
+}: BoardOverlayProps) {
+  return (
+    <>
+      {overlayCells.map(index => (
+        <View
+          key={`overlay-${index}`}
+          pointerEvents="none"
+          style={[
+            styles.overlay,
+            {
+              width: pitch,
+              height: pitch,
+              left: offset + (index % BOARD_SIZE) * pitch,
+              top: offset + Math.floor(index / BOARD_SIZE) * pitch,
+            },
+            overlayValid ? styles.overlayValid : styles.overlayInvalid,
+          ]}
+        />
+      ))}
+    </>
+  );
+});
 
 const createStyles = (theme: Palette) =>
   StyleSheet.create({
@@ -41,12 +112,14 @@ const createStyles = (theme: Palette) =>
     },
   });
 
+const styles = createStyles(colors);
+
 export const Board = forwardRef<BoardViewHandle, BoardProps>(function BoardInner(
   { board, filledColor, overlayCells, overlayValid = true, onPress },
   ref,
 ) {
   const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
+  const boardStyles = useMemo(() => createStyles(theme), [theme]);
   const [boardWidth, setBoardWidth] = useState(0);
 
   const onLayout = useCallback((event: LayoutChangeEvent) => {
@@ -63,40 +136,22 @@ export const Board = forwardRef<BoardViewHandle, BoardProps>(function BoardInner
   const offset = BOARD_PADDING + centerOffset;
 
   return (
-    <View ref={ref} style={styles.board} onLayout={onLayout}>
-      {board.map((value, index) => {
-        const row = Math.floor(index / BOARD_SIZE);
-        const column = index % BOARD_SIZE;
-        return (
-          <View
-            key={index}
-            style={[
-              styles.cellSlot,
-              { left: offset + column * pitch, top: offset + row * pitch },
-            ]}
-          >
-            <Cell filled={value === 1} color={filledColor} size={cellSize} />
-          </View>
-        );
-      })}
-      {overlayCells
-        ? overlayCells.map(index => (
-            <View
-              key={`overlay-${index}`}
-              pointerEvents="none"
-              style={[
-                styles.overlay,
-                {
-                  width: pitch,
-                  height: pitch,
-                  left: offset + (index % BOARD_SIZE) * pitch,
-                  top: offset + Math.floor(index / BOARD_SIZE) * pitch,
-                },
-                overlayValid ? styles.overlayValid : styles.overlayInvalid,
-              ]}
-            />
-          ))
-        : null}
+    <View ref={ref} style={boardStyles.board} onLayout={onLayout}>
+      <BoardGrid
+        board={board}
+        filledColor={filledColor}
+        cellSize={cellSize}
+        pitch={pitch}
+        offset={offset}
+      />
+      {overlayCells ? (
+        <BoardOverlay
+          overlayCells={overlayCells}
+          overlayValid={overlayValid}
+          pitch={pitch}
+          offset={offset}
+        />
+      ) : null}
       {typeof onPress === 'function' && cellSize > 0 ? (
         <View
           style={StyleSheet.absoluteFill}

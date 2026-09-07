@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme, type Palette, spacing, typography } from '../theme';
 
@@ -77,7 +77,7 @@ const createStyles = (theme: Palette) =>
     },
   });
 
-export function ScorePanel({
+export const ScorePanel = memo(function ScorePanelImpl({
   score,
   bestScore,
   combo,
@@ -125,4 +125,4 @@ export function ScorePanel({
       </View>
     </View>
   );
-}
+});

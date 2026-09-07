@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTheme } from '../theme';
 
@@ -7,7 +8,7 @@ interface CellProps {
   size: number;
 }
 
-export function Cell({ filled, color, size }: CellProps) {
+export const Cell = memo(function CellImpl({ filled, color, size }: CellProps) {
   const theme = useTheme();
   const fill = filled ? color ?? theme.accent : theme.boardEmpty;
   return (
@@ -23,7 +24,7 @@ export function Cell({ filled, color, size }: CellProps) {
       ]}
     />
   );
-}
+});
 
 const styles = StyleSheet.create({
   cell: {
