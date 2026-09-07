@@ -3,7 +3,7 @@ import { PanResponder, StyleSheet, View } from 'react-native';
 import type { GestureResponderEvent } from 'react-native';
 import type { ShapeDefinition } from '../../engine';
 import { trayColor, BlockPiece } from './BlockPiece';
-import { colors, radius, spacing } from '../theme';
+import { useTheme, type Palette, radius, spacing } from '../theme';
 
 interface DragStartInfo {
   pageX: number;
@@ -22,6 +22,39 @@ interface DraggableBlockProps extends DraggableBlockHandlers {
   selected: boolean;
 }
 
+const createStyles = (theme: Palette) =>
+  StyleSheet.create({
+    tray: {
+      flexDirection: 'row',
+      justifyContent: 'center',
+      alignItems: 'center',
+      gap: spacing.md,
+      backgroundColor: theme.surface,
+      borderRadius: radius.md,
+      paddingVertical: spacing.md,
+      minHeight: 96,
+      marginTop: spacing.md,
+    },
+    slot: {
+      minWidth: 84,
+      minHeight: 68,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: radius.sm,
+      backgroundColor: theme.surfaceAlt,
+    },
+    slotSelected: {
+      borderWidth: 2,
+      borderColor: theme.accent,
+    },
+    slotEmpty: {
+      opacity: 0.35,
+    },
+    selected: {
+      transform: [{ scale: 1.08 }],
+    },
+  });
+
 export function DraggableBlock({
   index,
   definition,
@@ -30,6 +63,8 @@ export function DraggableBlock({
   onDragMove,
   onDragEnd,
 }: DraggableBlockProps) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
   const panResponder = useMemo(
     () =>
       PanResponder.create({
@@ -80,6 +115,8 @@ export function BlockTray({
   onDragMove,
   onDragEnd,
 }: BlockTrayProps) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
   return (
     <View style={styles.tray}>
       {blocks.map((block, index) => (
@@ -99,35 +136,3 @@ export function BlockTray({
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  tray: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: spacing.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    paddingVertical: spacing.md,
-    minHeight: 96,
-    marginTop: spacing.md,
-  },
-  slot: {
-    minWidth: 84,
-    minHeight: 68,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.sm,
-    backgroundColor: colors.surfaceAlt,
-  },
-  slotSelected: {
-    borderWidth: 2,
-    borderColor: colors.accent,
-  },
-  slotEmpty: {
-    opacity: 0.35,
-  },
-  selected: {
-    transform: [{ scale: 1.08 }],
-  },
-});

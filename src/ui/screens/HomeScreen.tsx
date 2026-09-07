@@ -1,7 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 import { BlockLogo } from '../components/BlockLogo';
-import { colors, radius, spacing, typography } from '../theme';
+import { useTheme, type Palette } from '../theme';
 
 const MAX_LEVEL = 1000;
 
@@ -14,6 +14,169 @@ interface HomeScreenProps {
   onSettings: () => void;
 }
 
+const createStyles = (theme: Palette) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.background,
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: 24,
+      overflow: 'hidden',
+    },
+    inner: {
+      width: '100%',
+      maxWidth: 420,
+      alignItems: 'center',
+    },
+    glowTop: {
+      position: 'absolute',
+      top: -140,
+      left: -100,
+      width: 280,
+      height: 280,
+      borderRadius: 140,
+      backgroundColor: theme.accent,
+      opacity: 0.1,
+    },
+    glowBottom: {
+      position: 'absolute',
+      bottom: -140,
+      right: -100,
+      width: 280,
+      height: 280,
+      borderRadius: 140,
+      backgroundColor: theme.success,
+      opacity: 0.09,
+    },
+    subtitle: {
+      marginTop: 32,
+      color: theme.textSecondary,
+      fontSize: 14,
+      fontWeight: '700',
+      letterSpacing: 5,
+      textTransform: 'uppercase',
+    },
+    pill: {
+      marginTop: 8,
+      paddingHorizontal: 16,
+      paddingVertical: 7,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: theme.surfaceAlt,
+      backgroundColor: theme.surface,
+    },
+    pillText: {
+      color: theme.accent,
+      fontSize: 13,
+      fontWeight: '700',
+      letterSpacing: 1.5,
+    },
+    statsRow: {
+      flexDirection: 'row',
+      gap: 16,
+      marginTop: 32,
+    },
+    card: {
+      flex: 1,
+      minHeight: 112,
+      backgroundColor: theme.surface,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: theme.surfaceAlt,
+      paddingVertical: 24,
+      paddingHorizontal: 16,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    cardValue: {
+      color: theme.textPrimary,
+      fontSize: 30,
+      fontWeight: '800',
+    },
+    cardLabel: {
+      marginTop: 4,
+      color: theme.textSecondary,
+      fontSize: 11,
+      fontWeight: '700',
+      textTransform: 'uppercase',
+      letterSpacing: 1.2,
+      textAlign: 'center',
+    },
+    levelCard: {
+      width: '100%',
+      marginTop: 24,
+      backgroundColor: theme.surface,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: theme.surfaceAlt,
+      padding: 16,
+    },
+    levelHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: 8,
+    },
+    levelLabel: {
+      color: theme.textSecondary,
+      fontSize: 12,
+      fontWeight: '600',
+      textTransform: 'uppercase',
+      letterSpacing: 1,
+    },
+    levelValue: {
+      color: theme.textPrimary,
+      fontSize: 15,
+      fontWeight: '800',
+    },
+    levelOf: {
+      color: theme.textSecondary,
+      fontWeight: '600',
+    },
+    progressTrack: {
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: theme.surfaceAlt,
+      overflow: 'hidden',
+    },
+    progressFill: {
+      height: '100%',
+      borderRadius: 4,
+      backgroundColor: theme.success,
+    },
+    actions: {
+      width: '100%',
+      gap: 16,
+      marginTop: 32,
+    },
+    button: {
+      height: 54,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: theme.surfaceAlt,
+      backgroundColor: theme.surface,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    buttonPrimary: {
+      borderColor: theme.accent,
+      backgroundColor: theme.accent,
+    },
+    buttonDisabled: {
+      opacity: 0.4,
+    },
+    buttonText: {
+      color: theme.textPrimary,
+      fontSize: 17,
+      fontWeight: '800',
+      letterSpacing: 0.5,
+    },
+    buttonTextPrimary: {
+      color: theme.accentDark,
+    },
+  });
+
 function MenuButton({
   label,
   onPress,
@@ -25,6 +188,8 @@ function MenuButton({
   primary?: boolean;
   disabled?: boolean;
 }) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
   return (
     <View
       accessibilityRole="button"
@@ -46,6 +211,8 @@ function StatCard({
   label: string;
   value: string;
 }) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
   return (
     <View style={styles.card}>
       <Text style={[styles.cardValue, { color: valueColor }]}>{value}</Text>
@@ -55,6 +222,8 @@ function StatCard({
 }
 
 export function HomeScreen({ bestScore, level, hasSavedGame, onPlay, onContinue, onSettings }: HomeScreenProps) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
   const logoAnim = useRef(new Animated.Value(0)).current;
   const bodyAnim = useRef(new Animated.Value(0)).current;
   const actionsAnim = useRef(new Animated.Value(0)).current;
@@ -107,8 +276,8 @@ export function HomeScreen({ bestScore, level, hasSavedGame, onPlay, onContinue,
         </View>
 
         <Animated.View style={[styles.statsRow, bodyStyle]}>
-          <StatCard valueColor={colors.accent} label="Highest Score" value={String(bestScore)} />
-          <StatCard valueColor={colors.success} label="Levels Completed" value={String(levelsCompleted)} />
+          <StatCard valueColor={theme.accent} label="Highest Score" value={String(bestScore)} />
+          <StatCard valueColor={theme.success} label="Levels Completed" value={String(levelsCompleted)} />
         </Animated.View>
 
         <Animated.View style={[styles.levelCard, bodyStyle]}>
@@ -132,152 +301,3 @@ export function HomeScreen({ bestScore, level, hasSavedGame, onPlay, onContinue,
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.lg,
-    overflow: 'hidden',
-  },
-  inner: {
-    width: '100%',
-    maxWidth: 420,
-    alignItems: 'center',
-  },
-  glowTop: {
-    position: 'absolute',
-    top: -140,
-    left: -100,
-    width: 280,
-    height: 280,
-    borderRadius: 140,
-    backgroundColor: colors.accent,
-    opacity: 0.1,
-  },
-  glowBottom: {
-    position: 'absolute',
-    bottom: -140,
-    right: -100,
-    width: 280,
-    height: 280,
-    borderRadius: 140,
-    backgroundColor: colors.success,
-    opacity: 0.09,
-  },
-  subtitle: {
-    marginTop: spacing.xl,
-    color: colors.textSecondary,
-    ...typography.subtitle,
-  },
-  pill: {
-    marginTop: spacing.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 7,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.surfaceAlt,
-    backgroundColor: colors.surface,
-  },
-  pillText: {
-    color: colors.accent,
-    ...typography.badge,
-    letterSpacing: 1.5,
-  },
-  statsRow: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    marginTop: spacing.xl,
-  },
-  card: {
-    flex: 1,
-    minHeight: 112,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.surfaceAlt,
-    paddingVertical: spacing.lg,
-    paddingHorizontal: spacing.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cardValue: {
-    color: colors.textPrimary,
-    ...typography.valueLarge,
-  },
-  cardLabel: {
-    marginTop: spacing.xs,
-    color: colors.textSecondary,
-    ...typography.label,
-    textAlign: 'center',
-  },
-  levelCard: {
-    width: '100%',
-    marginTop: spacing.lg,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.surfaceAlt,
-    padding: spacing.md,
-  },
-  levelHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: spacing.sm,
-  },
-  levelLabel: {
-    color: colors.textSecondary,
-    ...typography.microLabel,
-  },
-  levelValue: {
-    color: colors.textPrimary,
-    ...typography.body,
-    fontWeight: '800',
-  },
-  levelOf: {
-    color: colors.textSecondary,
-    fontWeight: '600',
-  },
-  progressTrack: {
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.surfaceAlt,
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: '100%',
-    borderRadius: 4,
-    backgroundColor: colors.success,
-  },
-  actions: {
-    width: '100%',
-    gap: spacing.md,
-    marginTop: spacing.xl,
-  },
-  button: {
-    height: 54,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.surfaceAlt,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  buttonPrimary: {
-    borderColor: colors.accent,
-    backgroundColor: colors.accent,
-  },
-  buttonDisabled: {
-    opacity: 0.4,
-  },
-  buttonText: {
-    color: colors.textPrimary,
-    ...typography.button,
-  },
-  buttonTextPrimary: {
-    color: '#1A1400',
-  },
-});

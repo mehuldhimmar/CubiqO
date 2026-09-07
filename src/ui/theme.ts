@@ -1,16 +1,68 @@
-export const colors = {
-  background: '#0F1220',
-  surface: '#1A1E33',
-  surfaceAlt: '#212642',
-  boardEmpty: '#262B45',
-  line: '#313A63',
-  textPrimary: '#F4F6FF',
-  textSecondary: '#9AA3C7',
-  accent: '#FFB020',
-  danger: '#FF6B6B',
-  success: '#57D9A3',
-  blockPalette: ['#4F8CFF', '#FF6B6B', '#57D9A3', '#B388FF', '#FFC94D', '#4DD0E1'],
-} as const;
+import { createContext, createElement, useContext, type ReactNode } from 'react';
+import type { ThemePreference } from '../engine';
+
+export type Palette = {
+  background: string;
+  surface: string;
+  surfaceAlt: string;
+  boardEmpty: string;
+  line: string;
+  textPrimary: string;
+  textSecondary: string;
+  accent: string;
+  accentDark: string;
+  danger: string;
+  success: string;
+  blockPalette: readonly string[];
+};
+
+const palettes: Record<ThemePreference, Palette> = {
+  dark: {
+    background: '#0F1220',
+    surface: '#1A1E33',
+    surfaceAlt: '#212642',
+    boardEmpty: '#262B45',
+    line: '#313A63',
+    textPrimary: '#F4F6FF',
+    textSecondary: '#9AA3C7',
+    accent: '#FFB020',
+    accentDark: '#1A1400',
+    danger: '#FF6B6B',
+    success: '#57D9A3',
+    blockPalette: ['#4F8CFF', '#FF6B6B', '#57D9A3', '#B388FF', '#FFC94D', '#4DD0E1'],
+  },
+  light: {
+    background: '#F3F5FB',
+    surface: '#FFFFFF',
+    surfaceAlt: '#E9EDF6',
+    boardEmpty: '#DDE3F0',
+    line: '#D3DAEA',
+    textPrimary: '#1B1F33',
+    textSecondary: '#6B748F',
+    accent: '#FFB020',
+    accentDark: '#7A4D00',
+    danger: '#E5484D',
+    success: '#2FA47A',
+    blockPalette: ['#4F8CFF', '#FF6B6B', '#57D9A3', '#B388FF', '#FFC94D', '#4DD0E1'],
+  },
+};
+
+// Backward-compatible default (dark) palette.
+export const colors: Palette = palettes.dark;
+
+export function getTheme(theme: ThemePreference): Palette {
+  return palettes[theme];
+}
+
+export const ThemeContext = createContext<Palette>(colors);
+
+export function ThemeProvider({ theme, children }: { theme: ThemePreference; children: ReactNode }) {
+  return createElement(ThemeContext.Provider, { value: getTheme(theme) }, children);
+}
+
+export function useTheme(): Palette {
+  return useContext(ThemeContext);
+}
 
 export const spacing = {
   xs: 4,

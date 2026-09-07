@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { colors } from '../theme';
+import { useTheme } from '../theme';
 
 interface CellProps {
   filled: boolean;
@@ -8,7 +8,8 @@ interface CellProps {
 }
 
 export function Cell({ filled, color, size }: CellProps) {
-  const fill = filled ? color ?? colors.accent : colors.boardEmpty;
+  const theme = useTheme();
+  const fill = filled ? color ?? theme.accent : theme.boardEmpty;
   return (
     <View
       style={[

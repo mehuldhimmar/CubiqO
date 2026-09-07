@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { BoardCell, GameState } from '../../engine';
 import { BOARD_SIZE, linesRequiredForLevel } from '../../engine';
@@ -9,7 +9,7 @@ import { ScorePanel } from '../components/ScorePanel';
 import { BlockPiece, trayColor } from '../components/BlockPiece';
 import { usePlacementPreview, type BoardLayout } from '../../hooks/usePlacementPreview';
 import type { LevelCompleteInfo, PlaceOutcome } from '../../hooks/useGame';
-import { colors, radius, spacing, typography } from '../theme';
+import { useTheme, type Palette, radius, spacing, typography } from '../theme';
 
 interface GameScreenProps {
   game: GameState;
@@ -26,6 +26,46 @@ interface DragState {
   y: number;
 }
 
+const createStyles = (theme: Palette) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.background,
+      paddingHorizontal: spacing.md,
+      paddingTop: spacing.sm,
+      paddingBottom: spacing.lg,
+    },
+    topBar: {
+      flexDirection: 'row',
+      justifyContent: 'flex-end',
+      marginBottom: spacing.sm,
+    },
+    homeButton: {
+      backgroundColor: theme.surface,
+      borderRadius: radius.sm,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.xs,
+    },
+    homeText: {
+      color: theme.textSecondary,
+      ...typography.badge,
+    },
+    boardArea: {
+      width: '100%',
+      aspectRatio: 1,
+      alignSelf: 'center',
+      maxWidth: 420,
+    },
+    boardPulseWrap: {
+      flex: 1,
+    },
+    floatingPiece: {
+      position: 'absolute',
+      zIndex: 20,
+      elevation: 8,
+    },
+  });
+
 export function GameScreen({
   game,
   selectedIndex,
@@ -34,6 +74,8 @@ export function GameScreen({
   onLevelComplete,
   onHome,
 }: GameScreenProps) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
   const boardRef = useRef<BoardViewHandle>(null);
   const [boardLayout, setBoardLayout] = useState<BoardLayout | null>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
@@ -171,42 +213,3 @@ export function GameScreen({
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.lg,
-  },
-  topBar: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    marginBottom: spacing.sm,
-  },
-  homeButton: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-  },
-  homeText: {
-    color: colors.textSecondary,
-    ...typography.badge,
-  },
-  boardArea: {
-    width: '100%',
-    aspectRatio: 1,
-    alignSelf: 'center',
-    maxWidth: 420,
-  },
-  boardPulseWrap: {
-    flex: 1,
-  },
-  floatingPiece: {
-    position: 'absolute',
-    zIndex: 20,
-    elevation: 8,
-  },
-});

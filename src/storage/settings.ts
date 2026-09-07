@@ -5,6 +5,7 @@ import type { AppSettings } from '../engine';
 export const DEFAULT_SETTINGS: AppSettings = {
   soundEnabled: true,
   hapticsEnabled: true,
+  theme: 'dark',
 };
 
 export async function loadSettings(): Promise<AppSettings> {
@@ -27,6 +28,10 @@ export async function loadSettings(): Promise<AppSettings> {
         typeof candidate.hapticsEnabled === 'boolean'
           ? candidate.hapticsEnabled
           : DEFAULT_SETTINGS.hapticsEnabled,
+      theme:
+        candidate.theme === 'light' || candidate.theme === 'dark'
+          ? candidate.theme
+          : DEFAULT_SETTINGS.theme,
     };
   } catch {
     return DEFAULT_SETTINGS;

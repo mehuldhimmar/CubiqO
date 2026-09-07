@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, StatusBar, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import BootSplash from 'react-native-bootsplash';
+import type { AppSettings } from './src/engine';
 import { useGame, type LevelCompleteInfo } from './src/hooks/useGame';
 import { useSettings } from './src/hooks/useSettings';
 import { HomeScreen } from './src/ui/screens/HomeScreen';
@@ -11,9 +12,25 @@ import { GameOverScreen } from './src/ui/screens/GameOverScreen';
 import { SettingsScreen } from './src/ui/screens/SettingsScreen';
 import { SplashScreen } from './src/ui/screens/SplashScreen';
 import { isAllowedFrom, type Screen } from './src/ui/navigation/AppNavigation';
-import { colors } from './src/ui/theme';
+import { ThemeProvider, useTheme } from './src/ui/theme';
 
 function App() {
+  const { settings, updateSettings } = useSettings();
+  return (
+    <ThemeProvider theme={settings.theme}>
+      <AppNavigator settings={settings} updateSettings={updateSettings} />
+    </ThemeProvider>
+  );
+}
+
+function AppNavigator({
+  settings,
+  updateSettings,
+}: {
+  settings: ReturnType<typeof useSettings>['settings'];
+  updateSettings: (patch: Partial<AppSettings>) => void;
+}) {
+  const theme = useTheme();
   const {
     game,
     bestScore,
@@ -27,7 +44,6 @@ function App() {
     selectBlock,
     resetToHome,
   } = useGame();
-  const { settings, updateSettings } = useSettings();
 
   const [screen, setScreen] = useState<Screen>('loading');
   const [completeInfo, setCompleteInfo] = useState<LevelCompleteInfo | null>(null);
@@ -55,8 +71,10 @@ function App() {
 
   return (
     <SafeAreaProvider>
-      <StatusBar barStyle="light-content" />
-      <SafeAreaView style={styles.safeArea}>
+      <StatusBar
+        barStyle={settings.theme === 'dark' ? 'light-content' : 'dark-content'}
+      />
+      <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
         {screen === 'loading' ? (
           <SplashScreen
             ready={ready}
@@ -97,8 +115,8 @@ function App() {
             }}
           />
         ) : screen === 'game' ? (
-          <View style={styles.center}>
-            <ActivityIndicator color={colors.accent} size="large" />
+          <View style={[styles.center, { backgroundColor: theme.background }]}>
+            <ActivityIndicator color={theme.accent} size="large" />
           </View>
         ) : null}
 
@@ -142,13 +160,11 @@ function App() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   center: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.background,
   },
 });
 

@@ -64,7 +64,10 @@ export interface SavedGamePayload {
   status: GameStatus;
 }
 
+export type ThemePreference = 'dark' | 'light';
+
 export interface AppSettings {
   soundEnabled: boolean;
   hapticsEnabled: boolean;
+  theme: ThemePreference;
 }

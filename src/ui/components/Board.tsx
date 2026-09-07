@@ -1,9 +1,9 @@
-import { forwardRef, useCallback, useState, type ElementRef } from 'react';
+import { forwardRef, useCallback, useMemo, useState, type ElementRef } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import type { Board as BoardData } from '../../engine';
 import { BOARD_SIZE } from '../../engine';
 import { Cell } from './Cell';
-import { colors, radius, spacing } from '../theme';
+import { useTheme, type Palette, radius, spacing } from '../theme';
 
 export type BoardViewHandle = ElementRef<typeof View>;
 
@@ -15,10 +15,37 @@ interface BoardProps {
   onPress?: (cellIndex: number) => void;
 }
 
+const createStyles = (theme: Palette) =>
+  StyleSheet.create({
+    board: {
+      backgroundColor: theme.surfaceAlt,
+      borderRadius: radius.md,
+      padding: spacing.xs,
+      aspectRatio: 1,
+      width: '100%',
+      position: 'relative',
+    },
+    cellSlot: {
+      position: 'absolute',
+    },
+    overlay: {
+      position: 'absolute',
+      borderRadius: 6,
+    },
+    overlayValid: {
+      backgroundColor: 'rgba(87,217,163,0.75)',
+    },
+    overlayInvalid: {
+      backgroundColor: 'rgba(255,107,107,0.75)',
+    },
+  });
+
 export const Board = forwardRef<BoardViewHandle, BoardProps>(function BoardInner(
-  { board, filledColor = colors.accent, overlayCells, overlayValid = true, onPress },
+  { board, filledColor, overlayCells, overlayValid = true, onPress },
   ref,
 ) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
   const [boardWidth, setBoardWidth] = useState(0);
 
   const onLayout = useCallback((event: LayoutChangeEvent) => {
@@ -74,28 +101,4 @@ export const Board = forwardRef<BoardViewHandle, BoardProps>(function BoardInner
       ) : null}
     </View>
   );
-});
-
-const styles = StyleSheet.create({
-  board: {
-    backgroundColor: colors.surfaceAlt,
-    borderRadius: radius.md,
-    padding: spacing.xs,
-    aspectRatio: 1,
-    width: '100%',
-    position: 'relative',
-  },
-  cellSlot: {
-    position: 'absolute',
-  },
-  overlay: {
-    position: 'absolute',
-    borderRadius: 6,
-  },
-  overlayValid: {
-    backgroundColor: 'rgba(87,217,163,0.75)',
-  },
-  overlayInvalid: {
-    backgroundColor: 'rgba(255,107,107,0.75)',
-  },
 });

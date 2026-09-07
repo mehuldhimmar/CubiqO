@@ -1,12 +1,75 @@
+import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { GameState } from '../../engine';
-import { colors, radius, spacing, typography } from '../theme';
+import { useTheme, type Palette, radius, spacing, typography } from '../theme';
 
 interface GameOverScreenProps {
   game: GameState;
   onPlayAgain: () => void;
   onHome: () => void;
 }
+
+const createStyles = (theme: Palette) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.background,
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: spacing.lg,
+    },
+    title: {
+      color: theme.danger,
+      ...typography.screenTitle,
+    },
+    newBest: {
+      color: theme.accent,
+      ...typography.valueSmall,
+      marginTop: spacing.sm,
+    },
+    card: {
+      backgroundColor: theme.surface,
+      borderRadius: radius.lg,
+      padding: spacing.xl,
+      alignItems: 'center',
+      gap: spacing.md,
+      marginTop: spacing.xl,
+      marginBottom: spacing.xl,
+      minWidth: 220,
+    },
+    stat: {
+      alignItems: 'center',
+    },
+    statLabel: {
+      color: theme.textSecondary,
+      ...typography.label,
+    },
+    statValue: {
+      color: theme.textPrimary,
+      ...typography.valueLarge,
+      marginTop: spacing.xs,
+    },
+    actions: {
+      width: '100%',
+      gap: spacing.md,
+    },
+    button: {
+      backgroundColor: theme.surface,
+      borderRadius: radius.md,
+      paddingVertical: spacing.md,
+      alignItems: 'center',
+    },
+    buttonPrimary: {
+      backgroundColor: theme.accent,
+    },
+    buttonText: {
+      color: theme.textPrimary,
+      ...typography.button,
+    },
+    buttonTextPrimary: {
+      color: theme.accentDark,
+    },
+  });
 
 function ActionButton({
   label,
@@ -17,6 +80,8 @@ function ActionButton({
   onPress: () => void;
   primary?: boolean;
 }) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
   return (
     <View
       accessibilityRole="button"
@@ -28,7 +93,20 @@ function ActionButton({
   );
 }
 
+function Stat({ label, value }: { label: string; value: number }) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  return (
+    <View style={styles.stat}>
+      <Text style={styles.statLabel}>{label}</Text>
+      <Text style={styles.statValue}>{value}</Text>
+    </View>
+  );
+}
+
 export function GameOverScreen({ game, onPlayAgain, onHome }: GameOverScreenProps) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
   const isNewBest = game.score > 0 && game.score === game.bestScore;
 
   return (
@@ -51,73 +129,3 @@ export function GameOverScreen({ game, onPlayAgain, onHome }: GameOverScreenProp
     </View>
   );
 }
-
-function Stat({ label, value }: { label: string; value: number }) {
-  return (
-    <View style={styles.stat}>
-      <Text style={styles.statLabel}>{label}</Text>
-      <Text style={styles.statValue}>{value}</Text>
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.lg,
-  },
-  title: {
-    color: colors.danger,
-    ...typography.screenTitle,
-  },
-  newBest: {
-    color: colors.accent,
-    ...typography.valueSmall,
-    marginTop: spacing.sm,
-  },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: spacing.xl,
-    alignItems: 'center',
-    gap: spacing.md,
-    marginTop: spacing.xl,
-    marginBottom: spacing.xl,
-    minWidth: 220,
-  },
-  stat: {
-    alignItems: 'center',
-  },
-  statLabel: {
-    color: colors.textSecondary,
-    ...typography.label,
-  },
-  statValue: {
-    color: colors.textPrimary,
-    ...typography.valueLarge,
-    marginTop: spacing.xs,
-  },
-  actions: {
-    width: '100%',
-    gap: spacing.md,
-  },
-  button: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    paddingVertical: spacing.md,
-    alignItems: 'center',
-  },
-  buttonPrimary: {
-    backgroundColor: colors.accent,
-  },
-  buttonText: {
-    color: colors.textPrimary,
-    ...typography.button,
-  },
-  buttonTextPrimary: {
-    color: '#1A1400',
-  },
-});

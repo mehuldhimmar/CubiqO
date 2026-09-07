@@ -1,7 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Animated, Dimensions, Image, StyleSheet, Text, View } from 'react-native';
 import type { LevelCompleteInfo } from '../../hooks/useGame';
-import { colors, radius, spacing, typography } from '../theme';
+import { useTheme, type Palette, radius, spacing, typography } from '../theme';
 import { Confetti } from '../components/Confetti';
 import trophyImage from '../../assets/trophy.png';
 
@@ -36,11 +36,174 @@ function fadeIn(value: Animated.Value): {
   };
 }
 
+const createStyles = (theme: Palette) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.background,
+      alignItems: 'center',
+      justifyContent: 'space-evenly',
+      paddingHorizontal: spacing.lg,
+      paddingTop: SCREEN_H * 0.02,
+      paddingBottom: SCREEN_H * 0.025,
+      overflow: 'hidden',
+    },
+
+    // ── ambient blobs ──
+    ambientTop: {
+      position: 'absolute',
+      top: -120, left: -120,
+      width: 260, height: 260, borderRadius: 130,
+      backgroundColor: theme.accent, opacity: 0.06,
+    },
+    ambientBottom: {
+      position: 'absolute',
+      bottom: -120, right: -120,
+      width: 280, height: 280, borderRadius: 140,
+      backgroundColor: theme.success, opacity: 0.05,
+    },
+
+    // ── icon ──
+    iconScene: {
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    glowHalo: {
+      position: 'absolute',
+      width: HALO_SIZE,
+      height: HALO_SIZE,
+      borderRadius: HALO_SIZE / 2,
+      backgroundColor: theme.accent,
+    },
+    trophyImage: {
+      width: ICON_SIZE,
+      height: ICON_SIZE,
+      shadowColor: theme.accent,
+      shadowOpacity: 0.55,
+      shadowRadius: 14,
+      shadowOffset: { width: 0, height: 5 },
+      elevation: 10,
+    },
+
+    // ── title block ──
+    titleBlock: {
+      alignItems: 'center',
+    },
+    eyebrow: {
+      color: theme.success,
+      ...typography.label,
+      letterSpacing: 3,
+      textAlign: 'center',
+    },
+    title: {
+      color: theme.textPrimary,
+      ...typography.screenTitle,
+      letterSpacing: 0.3, textAlign: 'center',
+      marginTop: 2, lineHeight: 32,
+    },
+    subtitle: {
+      color: theme.textSecondary,
+      ...typography.body,
+      textAlign: 'center', marginTop: 2,
+    },
+
+    // ── chip ──
+    chip: {
+      backgroundColor: theme.surfaceAlt,
+      borderRadius: radius.sm,
+      paddingHorizontal: spacing.md,
+      paddingVertical: 4,
+    },
+    chipText: {
+      color: theme.accent,
+      ...typography.badge,
+    },
+
+    // ── score card ──
+    card: {
+      width: '100%',
+      maxWidth: 400,
+      backgroundColor: theme.surface,
+      borderRadius: radius.lg,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
+      alignItems: 'center',
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.line,
+    },
+    cardEyebrow: {
+      color: theme.textSecondary,
+      ...typography.microLabel,
+    },
+    cardScore: {
+      color: theme.accent,
+      ...typography.valueLarge,
+      marginTop: 1,
+    },
+    cardDivider: {
+      alignSelf: 'stretch',
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: theme.line,
+      marginVertical: 8,
+    },
+    tileGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'space-between',
+      rowGap: 8,
+      width: '100%',
+    },
+    tile: {
+      width: '47%',
+      backgroundColor: theme.surfaceAlt,
+      borderRadius: radius.md,
+      paddingVertical: 8,
+      alignItems: 'center',
+    },
+    tileDot: {
+      width: 7, height: 7, borderRadius: 4, marginBottom: 3,
+    },
+    tileLabel: {
+      color: theme.textSecondary,
+      ...typography.label,
+      textAlign: 'center',
+    },
+    tileValue: {
+      color: theme.textPrimary,
+      ...typography.valueSmall,
+      marginTop: 2,
+    },
+
+    // ── buttons ──
+    actions: {
+      width: '100%', maxWidth: 400, gap: 8,
+    },
+    button: {
+      backgroundColor: theme.surface,
+      borderRadius: radius.md,
+      paddingVertical: 12,
+      alignItems: 'center',
+      borderWidth: 1, borderColor: theme.line,
+    },
+    buttonPrimary: {
+      backgroundColor: theme.accent, borderColor: theme.accent,
+    },
+    buttonText: {
+      color: theme.textPrimary,
+      ...typography.button,
+    },
+    buttonTextPrimary: {
+      color: theme.accentDark,
+    },
+  });
+
 export function LevelCompleteScreen({
   info,
   onNextLevel,
   onHome,
 }: LevelCompleteScreenProps) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
   const iconScale = useRef(new Animated.Value(0)).current;
   const glow      = useRef(new Animated.Value(0)).current;
   const titleAnim = useRef(new Animated.Value(0)).current;
@@ -50,8 +213,8 @@ export function LevelCompleteScreen({
   const btnAnims  = useRef(Array.from({ length: 2 }, () => new Animated.Value(0))).current;
 
   const tiles: StatTile[] = [
-    { label: 'Level Score',   value: info.levelScore,        color: colors.accent  },
-    { label: 'Best Score',    value: info.bestScore,         color: colors.success },
+    { label: 'Level Score',   value: info.levelScore,        color: theme.accent  },
+    { label: 'Best Score',    value: info.bestScore,         color: theme.success },
     { label: 'Lines Cleared', value: info.totalLinesCleared, color: '#4F8CFF'      },
     { label: 'Highest Combo', value: info.highestCombo,      color: '#B388FF'      },
   ];
@@ -166,163 +329,3 @@ export function LevelCompleteScreen({
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-    alignItems: 'center',
-    justifyContent: 'space-evenly',
-    paddingHorizontal: spacing.lg,
-    paddingTop: SCREEN_H * 0.02,
-    paddingBottom: SCREEN_H * 0.025,
-    overflow: 'hidden',
-  },
-
-  // ── ambient blobs ──
-  ambientTop: {
-    position: 'absolute',
-    top: -120, left: -120,
-    width: 260, height: 260, borderRadius: 130,
-    backgroundColor: colors.accent, opacity: 0.06,
-  },
-  ambientBottom: {
-    position: 'absolute',
-    bottom: -120, right: -120,
-    width: 280, height: 280, borderRadius: 140,
-    backgroundColor: colors.success, opacity: 0.05,
-  },
-
-  // ── icon ──
-  iconScene: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  glowHalo: {
-    position: 'absolute',
-    width: HALO_SIZE,
-    height: HALO_SIZE,
-    borderRadius: HALO_SIZE / 2,
-    backgroundColor: colors.accent,
-  },
-  trophyImage: {
-    width: ICON_SIZE,
-    height: ICON_SIZE,
-    shadowColor: colors.accent,
-    shadowOpacity: 0.55,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 5 },
-    elevation: 10,
-  },
-
-  // ── title block ──
-  titleBlock: {
-    alignItems: 'center',
-  },
-  eyebrow: {
-    color: colors.success,
-    ...typography.label,
-    letterSpacing: 3,
-    textAlign: 'center',
-  },
-  title: {
-    color: colors.textPrimary,
-    ...typography.screenTitle,
-    letterSpacing: 0.3, textAlign: 'center',
-    marginTop: 2, lineHeight: 32,
-  },
-  subtitle: {
-    color: colors.textSecondary,
-    ...typography.body,
-    textAlign: 'center', marginTop: 2,
-  },
-
-  // ── chip ──
-  chip: {
-    backgroundColor: colors.surfaceAlt,
-    borderRadius: radius.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 4,
-  },
-  chipText: {
-    color: colors.accent,
-    ...typography.badge,
-  },
-
-  // ── score card ──
-  card: {
-    width: '100%',
-    maxWidth: 400,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    alignItems: 'center',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.line,
-  },
-  cardEyebrow: {
-    color: colors.textSecondary,
-    ...typography.microLabel,
-  },
-  cardScore: {
-    color: colors.accent,
-    ...typography.valueLarge,
-    marginTop: 1,
-  },
-  cardDivider: {
-    alignSelf: 'stretch',
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.line,
-    marginVertical: 8,
-  },
-  tileGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    rowGap: 8,
-    width: '100%',
-  },
-  tile: {
-    width: '47%',
-    backgroundColor: colors.surfaceAlt,
-    borderRadius: radius.md,
-    paddingVertical: 8,
-    alignItems: 'center',
-  },
-  tileDot: {
-    width: 7, height: 7, borderRadius: 4, marginBottom: 3,
-  },
-  tileLabel: {
-    color: colors.textSecondary,
-    ...typography.label,
-    textAlign: 'center',
-  },
-  tileValue: {
-    color: colors.textPrimary,
-    ...typography.valueSmall,
-    marginTop: 2,
-  },
-
-  // ── buttons ──
-  actions: {
-    width: '100%', maxWidth: 400, gap: 8,
-  },
-  button: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    paddingVertical: 12,
-    alignItems: 'center',
-    borderWidth: 1, borderColor: colors.line,
-  },
-  buttonPrimary: {
-    backgroundColor: colors.accent, borderColor: colors.accent,
-  },
-  buttonText: {
-    color: colors.textPrimary,
-    ...typography.button,
-  },
-  buttonTextPrimary: {
-    color: '#1A1400',
-  },
-});

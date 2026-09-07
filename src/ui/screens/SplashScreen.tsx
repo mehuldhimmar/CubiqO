@@ -1,7 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import BootSplash from 'react-native-bootsplash';
-import { colors, typography } from '../theme';
+import { useTheme, type Palette } from '../theme';
 import { BlockLogo } from '../components/BlockLogo';
 
 interface SplashScreenProps {
@@ -12,7 +12,38 @@ interface SplashScreenProps {
 const MIN_DISPLAY_MS = 1200;
 const POST_READY_HOLD_MS = 200;
 
+const createStyles = (theme: Palette) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.background,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    logoArea: {
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    glow: {
+      position: 'absolute',
+      width: 320,
+      height: 320,
+      borderRadius: 160,
+      backgroundColor: theme.accent,
+    },
+    subtitle: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: theme.textSecondary,
+      letterSpacing: 6,
+      marginTop: 24,
+      textAlign: 'center',
+    },
+  });
+
 export function SplashScreen({ ready, onComplete }: SplashScreenProps) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
   const logoScale = useRef(new Animated.Value(0)).current;
   const logoOpacity = useRef(new Animated.Value(0)).current;
   const subtitleOpacity = useRef(new Animated.Value(0)).current;
@@ -114,30 +145,3 @@ export function SplashScreen({ ready, onComplete }: SplashScreenProps) {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  logoArea: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  glow: {
-    position: 'absolute',
-    width: 320,
-    height: 320,
-    borderRadius: 160,
-    backgroundColor: colors.accent,
-  },
-  subtitle: {
-    ...typography.badge,
-    color: colors.textSecondary,
-    letterSpacing: 6,
-    marginTop: 24,
-    textAlign: 'center',
-  },
-});
