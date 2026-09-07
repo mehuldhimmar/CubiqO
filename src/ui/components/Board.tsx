@@ -3,7 +3,9 @@ import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import type { Board as BoardData } from '../../engine';
 import { BOARD_SIZE } from '../../engine';
 import { Cell } from './Cell';
-import { useTheme, type Palette, radius, spacing } from '../theme';
+import { useTheme, type Palette, radius } from '../theme';
+
+const BOARD_PADDING = 12;
 
 export type BoardViewHandle = ElementRef<typeof View>;
 
@@ -20,7 +22,6 @@ const createStyles = (theme: Palette) =>
     board: {
       backgroundColor: theme.surfaceAlt,
       borderRadius: radius.md,
-      padding: spacing.xs,
       aspectRatio: 1,
       width: '100%',
       position: 'relative',
@@ -52,8 +53,14 @@ export const Board = forwardRef<BoardViewHandle, BoardProps>(function BoardInner
     setBoardWidth(event.nativeEvent.layout.width);
   }, []);
 
-  const innerWidth = Math.max(0, boardWidth - spacing.xs * 2);
+  const innerWidth = Math.max(0, boardWidth - BOARD_PADDING * 2);
   const cellSize = Math.max(0, Math.floor(innerWidth / BOARD_SIZE) - 2);
+  const pitch = cellSize + 2;
+  const gridSize = BOARD_SIZE * pitch;
+  // Center the grid within the inner area, then shift by padding so absolute
+  // positions are relative to the View's top-left (outside the padding box).
+  const centerOffset = Math.max(0, (innerWidth - gridSize) / 2);
+  const offset = BOARD_PADDING + centerOffset;
 
   return (
     <View ref={ref} style={styles.board} onLayout={onLayout}>
@@ -63,7 +70,10 @@ export const Board = forwardRef<BoardViewHandle, BoardProps>(function BoardInner
         return (
           <View
             key={index}
-            style={[styles.cellSlot, { left: column * (cellSize + 2), top: row * (cellSize + 2) }]}
+            style={[
+              styles.cellSlot,
+              { left: offset + column * pitch, top: offset + row * pitch },
+            ]}
           >
             <Cell filled={value === 1} color={filledColor} size={cellSize} />
           </View>
@@ -77,10 +87,10 @@ export const Board = forwardRef<BoardViewHandle, BoardProps>(function BoardInner
               style={[
                 styles.overlay,
                 {
-                  width: cellSize + 2,
-                  height: cellSize + 2,
-                  left: (index % BOARD_SIZE) * (cellSize + 2),
-                  top: Math.floor(index / BOARD_SIZE) * (cellSize + 2),
+                  width: pitch,
+                  height: pitch,
+                  left: offset + (index % BOARD_SIZE) * pitch,
+                  top: offset + Math.floor(index / BOARD_SIZE) * pitch,
                 },
                 overlayValid ? styles.overlayValid : styles.overlayInvalid,
               ]}
@@ -93,8 +103,8 @@ export const Board = forwardRef<BoardViewHandle, BoardProps>(function BoardInner
           onStartShouldSetResponder={() => true}
           onResponderRelease={event => {
             const { locationX, locationY } = event.nativeEvent;
-            const column = Math.min(BOARD_SIZE - 1, Math.floor(locationX / (cellSize + 2)));
-            const row = Math.min(BOARD_SIZE - 1, Math.floor(locationY / (cellSize + 2)));
+            const column = Math.min(BOARD_SIZE - 1, Math.max(0, Math.floor((locationX - offset) / pitch)));
+            const row = Math.min(BOARD_SIZE - 1, Math.max(0, Math.floor((locationY - offset) / pitch)));
             onPress(row * BOARD_SIZE + column);
           }}
         />
