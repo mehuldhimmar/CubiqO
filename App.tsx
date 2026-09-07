@@ -58,12 +58,6 @@ function AppNavigator({
   };
 
   useEffect(() => {
-    if (ready && screen === 'loading') {
-      setScreen('home');
-    }
-  }, [ready, screen]);
-
-  useEffect(() => {
     if (game && game.status === 'gameOver') {
       setScreen('gameOver');
     }
