@@ -3,6 +3,7 @@ export type Screen =
   | 'home'
   | 'game'
   | 'levelComplete'
+  | 'milestone'
   | 'gameOver'
   | 'settings';
 
@@ -13,8 +14,10 @@ export function isAllowedFrom(screen: Screen, target: Screen): boolean {
     case 'home':
       return target === 'game' || target === 'settings';
     case 'game':
-      return target === 'home' || target === 'gameOver' || target === 'levelComplete';
+      return target === 'home' || target === 'gameOver' || target === 'levelComplete' || target === 'milestone';
     case 'levelComplete':
+      return target === 'game' || target === 'home' || target === 'milestone';
+    case 'milestone':
       return target === 'game' || target === 'home';
     case 'gameOver':
       return target === 'home' || target === 'game';

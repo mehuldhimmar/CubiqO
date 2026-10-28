@@ -8,11 +8,13 @@ import { useSettings } from './src/hooks/useSettings';
 import { HomeScreen } from './src/ui/screens/HomeScreen';
 import { GameScreen } from './src/ui/screens/GameScreen';
 import { LevelCompleteScreen } from './src/ui/screens/LevelCompleteScreen';
+import { MilestoneScreen } from './src/ui/screens/MilestoneScreen';
 import { GameOverScreen } from './src/ui/screens/GameOverScreen';
 import { SettingsScreen } from './src/ui/screens/SettingsScreen';
 import { SplashScreen } from './src/ui/screens/SplashScreen';
 import { isAllowedFrom, type Screen } from './src/ui/navigation/AppNavigation';
 import { ThemeProvider, useTheme } from './src/ui/theme';
+import { isMilestoneLevel, getMilestoneData, type MilestoneData } from './src/engine/milestones';
 
 function App() {
   const { settings, updateSettings } = useSettings();
@@ -47,6 +49,7 @@ function AppNavigator({
 
   const [screen, setScreen] = useState<Screen>('loading');
   const [completeInfo, setCompleteInfo] = useState<LevelCompleteInfo | null>(null);
+  const [milestoneData, setMilestoneData] = useState<MilestoneData | null>(null);
 
   const navigate = (target: Screen) => {
     setScreen(current => (isAllowedFrom(current, target) ? target : current));
@@ -55,6 +58,19 @@ function AppNavigator({
   const handleLevelComplete = (info: LevelCompleteInfo) => {
     setCompleteInfo(info);
     navigate('levelComplete');
+  };
+
+  // Called when the player taps "Next Level" on LevelCompleteScreen.
+  // If the level they just finished is a milestone, show the milestone reveal first.
+  const handleNextLevel = () => {
+    if (completeInfo && isMilestoneLevel(completeInfo.completedLevel)) {
+      setMilestoneData(getMilestoneData(completeInfo.completedLevel));
+      setCompleteInfo(null);
+      navigate('milestone');
+    } else {
+      setCompleteInfo(null);
+      navigate('game');
+    }
   };
 
   useEffect(() => {
@@ -117,12 +133,23 @@ function AppNavigator({
         {screen === 'levelComplete' && completeInfo ? (
           <LevelCompleteScreen
             info={completeInfo}
-            onNextLevel={() => {
+            onNextLevel={handleNextLevel}
+            onHome={() => {
               setCompleteInfo(null);
+              navigate('home');
+            }}
+          />
+        ) : null}
+
+        {screen === 'milestone' && milestoneData ? (
+          <MilestoneScreen
+            data={milestoneData}
+            onContinue={() => {
+              setMilestoneData(null);
               navigate('game');
             }}
             onHome={() => {
-              setCompleteInfo(null);
+              setMilestoneData(null);
               navigate('home');
             }}
           />

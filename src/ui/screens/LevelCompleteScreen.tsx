@@ -4,6 +4,7 @@ import type { LevelCompleteInfo } from '../../hooks/useGame';
 import { useTheme, type Palette, radius, spacing, typography } from '../theme';
 import { Confetti } from '../components/Confetti';
 import trophyImage from '../../assets/trophy.png';
+import { isMilestoneLevel, getMilestoneData } from '../../engine/milestones';
 
 const { height: SCREEN_H } = Dimensions.get('window');
 
@@ -174,6 +175,36 @@ const createStyles = (theme: Palette) =>
       marginTop: 2,
     },
 
+    // ── difficulty warning banner ──
+    warningBanner: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      borderRadius: radius.md,
+      paddingHorizontal: spacing.md,
+      paddingVertical: 10,
+      gap: 10,
+      marginTop: 2,
+      borderWidth: 1,
+    },
+    warningIcon: {
+      fontSize: 18,
+      lineHeight: 22,
+    },
+    warningTextBlock: {
+      flex: 1,
+    },
+    warningTitle: {
+      ...typography.badge,
+      fontSize: 12,
+      letterSpacing: 1.5,
+    },
+    warningBody: {
+      ...typography.body,
+      fontSize: 13,
+      lineHeight: 18,
+      marginTop: 1,
+    },
+
     // ── buttons ──
     actions: {
       width: '100%', maxWidth: 400, gap: 8,
@@ -211,6 +242,12 @@ export function LevelCompleteScreen({
   const cardAnim  = useRef(new Animated.Value(0)).current;
   const statAnims = useRef(Array.from({ length: 4 }, () => new Animated.Value(0))).current;
   const btnAnims  = useRef(Array.from({ length: 2 }, () => new Animated.Value(0))).current;
+  const warnAnim  = useRef(new Animated.Value(0)).current;
+
+  // Compute milestone warning data once — nextLevel is a milestone
+  const nextMilestone = isMilestoneLevel(info.nextLevel)
+    ? getMilestoneData(info.nextLevel)
+    : null;
 
   const tiles: StatTile[] = [
     { label: 'Level Score',   value: info.levelScore,        color: theme.accent  },
@@ -238,10 +275,11 @@ export function LevelCompleteScreen({
       ...statAnims.map((a, i) =>
         Animated.timing(a, { toValue: 1, duration: 420, delay: 820 + i * 90, useNativeDriver: true }),
       ),
-      Animated.timing(btnAnims[0], { toValue: 1, duration: 450, delay: 1240, useNativeDriver: true }),
-      Animated.timing(btnAnims[1], { toValue: 1, duration: 450, delay: 1390, useNativeDriver: true }),
+      Animated.timing(warnAnim,    { toValue: 1, duration: 480, delay: 1180, useNativeDriver: true }),
+      Animated.timing(btnAnims[0], { toValue: 1, duration: 450, delay: 1320, useNativeDriver: true }),
+      Animated.timing(btnAnims[1], { toValue: 1, duration: 450, delay: 1470, useNativeDriver: true }),
     ]).start();
-  }, [iconScale, glow, titleAnim, chipAnim, cardAnim, statAnims, btnAnims]);
+  }, [iconScale, glow, titleAnim, chipAnim, cardAnim, statAnims, warnAnim, btnAnims]);
 
   const glowOpacity = glow.interpolate({ inputRange: [0, 1], outputRange: [0.08, 0.22] });
   const glowScale   = glow.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1.06] });
@@ -305,6 +343,40 @@ export function LevelCompleteScreen({
             </Animated.View>
           ))}
         </View>
+
+        {/* ── difficulty warning ── shown when next level is a milestone */}
+        {nextMilestone ? (
+          <Animated.View
+            style={[
+              styles.warningBanner,
+              {
+                backgroundColor: nextMilestone.color + '18', // 9% opacity tint
+                borderColor: nextMilestone.color + '55',     // 33% opacity border
+                opacity: warnAnim,
+                transform: [
+                  {
+                    translateY: warnAnim.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [10, 0],
+                    }),
+                  },
+                ],
+                marginTop: spacing.sm,
+                alignSelf: 'stretch',
+              },
+            ]}
+          >
+            <Text style={styles.warningIcon}>{nextMilestone.badge}</Text>
+            <View style={styles.warningTextBlock}>
+              <Text style={[styles.warningTitle, { color: nextMilestone.color }]}>
+                MILESTONE AHEAD · LEVEL {nextMilestone.level}
+              </Text>
+              <Text style={[styles.warningBody, { color: theme.textSecondary }]}>
+                {nextMilestone.flavour}
+              </Text>
+            </View>
+          </Animated.View>
+        ) : null}
       </Animated.View>
 
       {/* ── BUTTONS ── */}
