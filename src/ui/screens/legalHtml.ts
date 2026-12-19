@@ -229,7 +229,7 @@ export const privacyPolicyHtml = `<!DOCTYPE html>
       If you have any questions or concerns about this Privacy Policy, please contact us at:
     </p>
     <div class="highlight-box">
-      <p>📧 <strong>Email:</strong> <a href="mailto:support@cubiqo.app">support@cubiqo.app</a></p>
+      <p>📧 <strong>Email:</strong> <a href="mailto:meikraapps@gmail.com">meikraapps@gmail.com</a></p>
     </div>
 
   </div>
@@ -498,7 +498,7 @@ export const termsHtml = `<!DOCTYPE html>
       If you have any questions or concerns about these Terms &amp; Conditions, please reach out to us at:
     </p>
     <div class="highlight-box">
-      <p>📧 <strong>Email:</strong> <a href="mailto:support@cubiqo.app">support@cubiqo.app</a></p>
+      <p>📧 <strong>Email:</strong> <a href="mailto:meikraapps@gmail.com">meikraapps@gmail.com</a></p>
     </div>
 
   </div>
