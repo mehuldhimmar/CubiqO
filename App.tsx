@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StatusBar, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, BackHandler, StatusBar, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import BootSplash from 'react-native-bootsplash';
 import { getBuildNumber } from 'react-native-device-info';
@@ -19,6 +19,7 @@ import { ForceUpdateScreen } from './src/ui/screens/ForceUpdateScreen';
 import { NoInternetScreen } from './src/ui/screens/NoInternetScreen';
 import { isAllowedFrom, type Screen } from './src/ui/navigation/AppNavigation';
 import { ThemeProvider, useTheme } from './src/ui/theme';
+import { ExitConfirmModal } from './src/ui/components/ExitConfirmModal';
 import { isMilestoneLevel, getMilestoneData, type MilestoneData } from './src/engine/milestones';
 import { initializeAds } from './src/ads/admob';
 import { getStoreUrl, getUpdateCheck, initRemoteConfig, type UpdateCheckResult } from './src/config/remoteConfig';
@@ -117,10 +118,45 @@ function AppNavigator({
   const [completeInfo, setCompleteInfo] = useState<LevelCompleteInfo | null>(null);
   const [milestoneData, setMilestoneData] = useState<MilestoneData | null>(null);
   const [webViewPage, setWebViewPage] = useState<WebViewPage>('privacy');
+  const [showExitModal, setShowExitModal] = useState(false);
 
   const navigate = (target: Screen) => {
     setScreen(current => (isAllowedFrom(current, target) ? target : current));
   };
+
+  // Android hardware back button
+  useEffect(() => {
+    const backAction = () => {
+      switch (screen) {
+        case 'home':
+          setShowExitModal(true);
+          return true; // consumed — prevent default exit
+        case 'settings':
+          navigate('home');
+          return true;
+        case 'webview':
+          navigate('settings');
+          return true;
+        case 'game':
+          navigate('home');
+          return true;
+        case 'gameOver':
+          navigate('home');
+          return true;
+        case 'levelComplete':
+          navigate('home');
+          return true;
+        case 'milestone':
+          navigate('home');
+          return true;
+        default:
+          return false;
+      }
+    };
+
+    const sub = BackHandler.addEventListener('hardwareBackPress', backAction);
+    return () => sub.remove();
+  }, [screen]);
 
   const handleOpenWebView = (page: WebViewPage) => {
     setWebViewPage(page);
@@ -253,6 +289,11 @@ function AppNavigator({
             onBack={() => navigate('settings')}
           />
         ) : null}
+
+        <ExitConfirmModal
+          visible={showExitModal}
+          onCancel={() => setShowExitModal(false)}
+        />
       </SafeAreaView>
     </SafeAreaProvider>
   );

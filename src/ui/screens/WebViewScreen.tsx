@@ -6,10 +6,9 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { WebView, type WebViewNavigation } from 'react-native-webview';
+import { WebView } from 'react-native-webview';
 import MaterialIcon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme, radius, spacing, typography } from '../theme';
-import { privacyPolicyHtml, termsHtml } from './legalHtml';
 
 export type WebViewPage = 'privacy' | 'terms';
 
@@ -18,20 +17,20 @@ interface WebViewScreenProps {
   onBack: () => void;
 }
 
-const PAGE_CONFIG: Record<WebViewPage, { title: string; html: string }> = {
+const PAGE_CONFIG: Record<WebViewPage, { title: string; url: string }> = {
   privacy: {
     title: 'Privacy Policy',
-    html: privacyPolicyHtml,
+    url: 'https://mehuldhimmar.github.io/CubiqO/PrivacyPolicy.html',
   },
   terms: {
     title: 'Terms & Conditions',
-    html: termsHtml,
+    url: 'https://mehuldhimmar.github.io/CubiqO/Terms.html',
   },
 };
 
 export function WebViewScreen({ page, onBack }: WebViewScreenProps) {
   const palette = useTheme();
-  const { title, html } = PAGE_CONFIG[page];
+  const { title, url } = PAGE_CONFIG[page];
   const [loading, setLoading] = useState(true);
 
   return (
@@ -69,16 +68,12 @@ export function WebViewScreen({ page, onBack }: WebViewScreenProps) {
 
       {/* WebView */}
       <WebView
-        source={{ html, baseUrl: '' }}
+        source={{ uri: url }}
         style={[styles.webview, { backgroundColor: palette.background }]}
         onLoadStart={() => setLoading(true)}
         onLoadEnd={() => setLoading(false)}
-        // Block any external navigation (mailto links, etc.)
-        onShouldStartLoadWithRequest={(request: WebViewNavigation) =>
-          request.url === 'about:blank' || request.url === ''
-        }
         showsVerticalScrollIndicator={false}
-        originWhitelist={['*']}
+        originWhitelist={['https://*']}
         scalesPageToFit={false}
       />
 
