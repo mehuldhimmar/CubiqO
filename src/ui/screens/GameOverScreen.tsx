@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { GameState } from '../../engine';
 import { useTheme, type Palette, radius, spacing, typography } from '../theme';
+import { useInterstitialAd } from '../../ads/useInterstitialAd';
 
 interface GameOverScreenProps {
   game: GameState;
@@ -14,9 +15,14 @@ const createStyles = (theme: Palette) =>
     container: {
       flex: 1,
       backgroundColor: theme.background,
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.sm,
+      paddingBottom: spacing.xs,
+    },
+    content: {
+      flex: 1,
       alignItems: 'center',
       justifyContent: 'center',
-      padding: spacing.lg,
     },
     title: {
       color: theme.danger,
@@ -33,8 +39,8 @@ const createStyles = (theme: Palette) =>
       padding: spacing.xl,
       alignItems: 'center',
       gap: spacing.md,
-      marginTop: spacing.xl,
-      marginBottom: spacing.xl,
+      marginTop: spacing.lg,
+      marginBottom: spacing.lg,
       minWidth: 220,
     },
     stat: {
@@ -109,22 +115,26 @@ export function GameOverScreen({ game, onPlayAgain, onHome }: GameOverScreenProp
   const styles = useMemo(() => createStyles(theme), [theme]);
   const isNewBest = game.score > 0 && game.score === game.bestScore;
 
+  useInterstitialAd(true);
+
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Game Over</Text>
-      {isNewBest ? <Text style={styles.newBest}>New Best Score!</Text> : null}
+      <View style={styles.content}>
+        <Text style={styles.title}>Game Over</Text>
+        {isNewBest ? <Text style={styles.newBest}>New Best Score!</Text> : null}
 
-      <View style={styles.card}>
-        <Stat label="Final Score" value={game.score} />
-        <Stat label="Best Score" value={game.bestScore} />
-        <Stat label="Highest Combo" value={game.highestCombo} />
-        <Stat label="Level Reached" value={game.level} />
-        <Stat label="Lines Cleared" value={game.totalLinesCleared} />
-      </View>
+        <View style={styles.card}>
+          <Stat label="Final Score" value={game.score} />
+          <Stat label="Best Score" value={game.bestScore} />
+          <Stat label="Highest Combo" value={game.highestCombo} />
+          <Stat label="Level Reached" value={game.level} />
+          <Stat label="Lines Cleared" value={game.totalLinesCleared} />
+        </View>
 
-      <View style={styles.actions}>
-        <ActionButton label="Play Again" primary onPress={onPlayAgain} />
-        <ActionButton label="Home" onPress={onHome} />
+        <View style={styles.actions}>
+          <ActionButton label="Play Again" primary onPress={onPlayAgain} />
+          <ActionButton label="Home" onPress={onHome} />
+        </View>
       </View>
     </View>
   );

@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StatusBar, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import BootSplash from 'react-native-bootsplash';
+import { getBuildNumber } from 'react-native-device-info';
+import NetInfo, { useNetInfo } from '@react-native-community/netinfo';
 import type { AppSettings } from './src/engine';
 import { useGame, type LevelCompleteInfo } from './src/hooks/useGame';
 import { useSettings } from './src/hooks/useSettings';
@@ -12,15 +14,79 @@ import { MilestoneScreen } from './src/ui/screens/MilestoneScreen';
 import { GameOverScreen } from './src/ui/screens/GameOverScreen';
 import { SettingsScreen } from './src/ui/screens/SettingsScreen';
 import { SplashScreen } from './src/ui/screens/SplashScreen';
+import { WebViewScreen, type WebViewPage } from './src/ui/screens/WebViewScreen';
+import { ForceUpdateScreen } from './src/ui/screens/ForceUpdateScreen';
+import { NoInternetScreen } from './src/ui/screens/NoInternetScreen';
 import { isAllowedFrom, type Screen } from './src/ui/navigation/AppNavigation';
 import { ThemeProvider, useTheme } from './src/ui/theme';
 import { isMilestoneLevel, getMilestoneData, type MilestoneData } from './src/engine/milestones';
+import { initializeAds } from './src/ads/admob';
+import { getStoreUrl, getUpdateCheck, initRemoteConfig, type UpdateCheckResult } from './src/config/remoteConfig';
 
 function App() {
   const { settings, updateSettings } = useSettings();
+  const netInfo = useNetInfo();
+  const [updateCheck, setUpdateCheck] = useState<UpdateCheckResult | null>(null);
+  const [updateCheckDone, setUpdateCheckDone] = useState(false);
+  const checkedUpdateRef = useRef(false);
+  const isOffline = netInfo.isConnected === false || netInfo.isInternetReachable === false;
+
+  useEffect(() => {
+    initializeAds().catch(() => {
+      // Ads are non-critical; keep app usable if initialization fails.
+    });
+  }, []);
+
+  useEffect(() => {
+    if (isOffline || (updateCheckDone && updateCheck?.needsUpdate)) {
+      BootSplash.hide({ fade: true }).catch(() => {});
+    }
+  }, [isOffline, updateCheckDone, updateCheck]);
+
+  useEffect(() => {
+    if (isOffline || checkedUpdateRef.current) {
+      return;
+    }
+    checkedUpdateRef.current = true;
+    let mounted = true;
+    const run = async () => {
+      try {
+        await initRemoteConfig();
+        const result = getUpdateCheck(Number(getBuildNumber()));
+        if (mounted) {
+          setUpdateCheck(result);
+        }
+      } catch (e) {
+        // Fail open: don't block the app if remote config is unavailable.
+        console.warn('Remote config update check failed', e);
+      } finally {
+        if (mounted) {
+          setUpdateCheckDone(true);
+        }
+      }
+    };
+    run().catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, [isOffline]);
+
   return (
     <ThemeProvider theme={settings.theme}>
-      <AppNavigator settings={settings} updateSettings={updateSettings} />
+      {isOffline ? (
+        <NoInternetScreen
+          onRetry={() => {
+            NetInfo.refresh().catch(() => {});
+          }}
+        />
+      ) : updateCheckDone && updateCheck?.needsUpdate ? (
+        <ForceUpdateScreen
+          latestVersionName={updateCheck.latestVersionName}
+          storeUrl={getStoreUrl()}
+        />
+      ) : (
+        <AppNavigator settings={settings} updateSettings={updateSettings} />
+      )}
     </ThemeProvider>
   );
 }
@@ -50,9 +116,15 @@ function AppNavigator({
   const [screen, setScreen] = useState<Screen>('loading');
   const [completeInfo, setCompleteInfo] = useState<LevelCompleteInfo | null>(null);
   const [milestoneData, setMilestoneData] = useState<MilestoneData | null>(null);
+  const [webViewPage, setWebViewPage] = useState<WebViewPage>('privacy');
 
   const navigate = (target: Screen) => {
     setScreen(current => (isAllowedFrom(current, target) ? target : current));
+  };
+
+  const handleOpenWebView = (page: WebViewPage) => {
+    setWebViewPage(page);
+    navigate('webview');
   };
 
   const handleLevelComplete = (info: LevelCompleteInfo) => {
@@ -171,6 +243,14 @@ function AppNavigator({
             settings={settings}
             updateSettings={updateSettings}
             onBack={() => navigate('home')}
+            onOpenWebView={handleOpenWebView}
+          />
+        ) : null}
+
+        {screen === 'webview' ? (
+          <WebViewScreen
+            page={webViewPage}
+            onBack={() => navigate('settings')}
           />
         ) : null}
       </SafeAreaView>

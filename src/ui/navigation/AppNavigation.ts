@@ -5,7 +5,8 @@ export type Screen =
   | 'levelComplete'
   | 'milestone'
   | 'gameOver'
-  | 'settings';
+  | 'settings'
+  | 'webview';
 
 export function isAllowedFrom(screen: Screen, target: Screen): boolean {
   switch (screen) {
@@ -22,7 +23,9 @@ export function isAllowedFrom(screen: Screen, target: Screen): boolean {
     case 'gameOver':
       return target === 'home' || target === 'game';
     case 'settings':
-      return target === 'home';
+      return target === 'home' || target === 'webview';
+    case 'webview':
+      return target === 'settings';
     default:
       return false;
   }

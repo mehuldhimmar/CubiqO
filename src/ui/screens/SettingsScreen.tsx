@@ -2,16 +2,16 @@ import { Linking, Platform, ScrollView, Share, StyleSheet, Switch, Text, View } 
 import MaterialIcon from 'react-native-vector-icons/MaterialCommunityIcons';
 import type { AppSettings, ThemePreference } from '../../engine';
 import { useTheme, type Palette, radius, spacing, typography } from '../theme';
+import type { WebViewPage } from './WebViewScreen';
 
 const APP_STORE_URL = 'itms-apps://itunes.apple.com/app/id0000000000';
 const PLAY_STORE_URL = 'market://details?id=com.cubiqo';
-const PRIVACY_URL = 'https://cubiqo.app/privacy';
-const TERMS_URL = 'https://cubiqo.app/terms';
 
 interface SettingsScreenProps {
   settings: AppSettings;
   updateSettings: (patch: Partial<AppSettings>) => void;
   onBack: () => void;
+  onOpenWebView: (page: WebViewPage) => void;
 }
 
 // ── Icon row for tap actions ────────────────────────────────────────────────
@@ -145,7 +145,7 @@ function ThemeOption({
 
 // ── Main screen ────────────────────────────────────────────────────────────
 
-export function SettingsScreen({ settings, updateSettings, onBack }: SettingsScreenProps) {
+export function SettingsScreen({ settings, updateSettings, onBack, onOpenWebView }: SettingsScreenProps) {
   const theme = useTheme();
   const palette = theme;
 
@@ -160,9 +160,6 @@ export function SettingsScreen({ settings, updateSettings, onBack }: SettingsScr
     const url = Platform.select({ ios: APP_STORE_URL, default: PLAY_STORE_URL })!;
     Linking.openURL(url).catch(() => {});
   };
-
-  const openPrivacy = () => Linking.openURL(PRIVACY_URL).catch(() => {});
-  const openTerms = () => Linking.openURL(TERMS_URL).catch(() => {});
 
   return (
     <View style={[styles.container, { backgroundColor: palette.background }]}>
@@ -265,7 +262,7 @@ export function SettingsScreen({ settings, updateSettings, onBack }: SettingsScr
             icon="shield-lock"
             label="Privacy Policy"
             color={palette.textSecondary}
-            onPress={openPrivacy}
+            onPress={() => onOpenWebView('privacy')}
             palette={palette}
           />
           <View style={[styles.divider, { backgroundColor: palette.line }]} />
@@ -273,7 +270,7 @@ export function SettingsScreen({ settings, updateSettings, onBack }: SettingsScr
             icon="file-document"
             label="Terms &amp; Conditions"
             color={palette.textSecondary}
-            onPress={openTerms}
+            onPress={() => onOpenWebView('terms')}
             palette={palette}
           />
         </Card>

@@ -2,7 +2,6 @@ import { useCallback, useMemo, useRef, useState, type ElementRef } from 'react';
 import {
   Animated,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -18,6 +17,7 @@ import { BlockPiece, trayColor } from '../components/BlockPiece';
 import { usePlacementPreview, type BoardLayout } from '../../hooks/usePlacementPreview';
 import type { LevelCompleteInfo, PlaceOutcome } from '../../hooks/useGame';
 import { useTheme, type Palette, radius, spacing, typography } from '../theme';
+import { BannerAdSlot } from '../../ads/BannerAdSlot';
 
 const MAX_BOARD_SIZE = 420;
 const FLOAT_CELL_SIZE = 26;
@@ -44,19 +44,16 @@ const createStyles = (theme: Palette) =>
       flex: 1,
       backgroundColor: theme.background,
       paddingHorizontal: spacing.md,
-      paddingTop: spacing.sm,
-      paddingBottom: spacing.lg,
+      paddingTop: spacing.xs,
+      paddingBottom: spacing.xs,
     },
-    scroll: {
+    content: {
       flex: 1,
-    },
-    scrollContent: {
-      flexGrow: 1,
     },
     topBar: {
       flexDirection: 'row',
       justifyContent: 'flex-end',
-      marginBottom: spacing.sm,
+      marginBottom: spacing.xs,
     },
     homeButton: {
       backgroundColor: theme.surface,
@@ -71,10 +68,10 @@ const createStyles = (theme: Palette) =>
     boardArea: {
       width: '100%',
       flex: 1,
-      minHeight: 220,
+      minHeight: 180,
       alignItems: 'center',
       justifyContent: 'center',
-      marginVertical: spacing.sm,
+      marginVertical: spacing.xs,
     },
     boardPulseWrap: {
       width: '100%',
@@ -88,6 +85,11 @@ const createStyles = (theme: Palette) =>
       top: 0,
       zIndex: 20,
       elevation: 8,
+    },
+    adWrap: {
+      width: '100%',
+      alignItems: 'center',
+      paddingTop: spacing.xs,
     },
   });
 
@@ -254,13 +256,7 @@ export function GameScreen({
 
   return (
     <View ref={containerRef} style={styles.container}>
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-        bounces={false}
-        scrollEnabled={overlay === null}
-      >
+      <View style={styles.content}>
         <View style={styles.topBar}>
           <Pressable accessibilityRole="button" onPress={onHome} style={styles.homeButton}>
             <Text style={styles.homeText}>Home</Text>
@@ -293,7 +289,11 @@ export function GameScreen({
           selectedIndex={selectedIndex}
           {...handlers}
         />
-      </ScrollView>
+      </View>
+
+      <View style={styles.adWrap}>
+        <BannerAdSlot slot="game" />
+      </View>
 
       {overlay && activeBlock ? (
         <Animated.View

@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy – CubiqO</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #0f0f0f;
+      color: #e0e0e0;
+      line-height: 1.75;
+      padding: 0 16px 60px;
+    }
+
+    header {
+      background: #1a1a2e;
+      padding: 40px 24px 32px;
+      text-align: center;
+      border-bottom: 2px solid #7c3aed;
+      margin: 0 -16px 48px;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: 0.5px;
+    }
+
+    header .app-name {
+      color: #7c3aed;
+    }
+
+    header p {
+      margin-top: 8px;
+      font-size: 0.875rem;
+      color: #9ca3af;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    h2 {
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: #ffffff;
+      margin: 40px 0 12px;
+      padding-left: 12px;
+      border-left: 3px solid #7c3aed;
+    }
+
+    p {
+      color: #d1d5db;
+      margin-bottom: 12px;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+      margin-bottom: 12px;
+    }
+
+    ul li {
+      color: #d1d5db;
+      padding: 4px 0 4px 20px;
+      position: relative;
+    }
+
+    ul li::before {
+      content: "•";
+      color: #7c3aed;
+      position: absolute;
+      left: 4px;
+    }
+
+    .highlight-box {
+      background: #1e1e2e;
+      border: 1px solid #2d2d4e;
+      border-radius: 10px;
+      padding: 20px 24px;
+      margin: 24px 0;
+    }
+
+    .highlight-box p {
+      margin: 0;
+      font-size: 0.95rem;
+    }
+
+    .badge {
+      display: inline-block;
+      background: #7c3aed20;
+      color: #a78bfa;
+      border: 1px solid #7c3aed50;
+      border-radius: 20px;
+      padding: 2px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    a {
+      color: #a78bfa;
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    footer {
+      margin-top: 60px;
+      text-align: center;
+      font-size: 0.8rem;
+      color: #6b7280;
+      border-top: 1px solid #1f1f1f;
+      padding-top: 24px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1><span class="app-name">CubiqO</span> — Privacy Policy</h1>
+    <p>Last updated: September 8, 2026</p>
+  </header>
+
+  <div class="container">
+
+    <div class="highlight-box">
+      <span class="badge">Quick Summary</span>
+      <p>CubiqO does <strong>not collect, share, or transmit any personal data.</strong> All game data is stored exclusively on your device. We have no servers, no accounts, and no tracking.</p>
+    </div>
+
+    <h2>1. Introduction</h2>
+    <p>
+      This Privacy Policy describes how CubiqO ("we", "our", or "the app") handles information when you use our mobile application. We are committed to protecting your privacy and being transparent about our practices.
+    </p>
+    <p>
+      By using CubiqO, you agree to the practices described in this policy.
+    </p>
+
+    <h2>2. Information We Collect</h2>
+    <p>CubiqO does <strong>not</strong> collect any personally identifiable information. The app stores the following data <strong>locally on your device only</strong>:</p>
+    <ul>
+      <li>Your current game state (board layout, active level)</li>
+      <li>Your best score</li>
+      <li>Your current level progress</li>
+      <li>Your in-app settings (sound, haptics, theme preference)</li>
+    </ul>
+    <p>This data never leaves your device and is never transmitted to us or any third party.</p>
+
+    <h2>3. How We Use Information</h2>
+    <p>The locally stored data is used solely to:</p>
+    <ul>
+      <li>Save and restore your game progress across sessions</li>
+      <li>Remember your sound, haptics, and theme preferences</li>
+      <li>Display your best score on the home screen</li>
+    </ul>
+
+    <h2>4. Data Storage</h2>
+    <p>
+      All data is stored using <strong>AsyncStorage</strong>, a standard local key-value storage mechanism on your device. No data is sent to external servers or cloud services.
+    </p>
+    <p>
+      You can delete all stored data at any time by uninstalling the app from your device.
+    </p>
+
+    <h2>5. Third-Party Services</h2>
+    <p>CubiqO does <strong>not</strong> integrate any of the following:</p>
+    <ul>
+      <li>Analytics or crash reporting services (e.g. Firebase, Crashlytics)</li>
+      <li>Advertising networks (e.g. AdMob, Meta Audience Network)</li>
+      <li>Social login or account systems</li>
+      <li>In-app purchases or payment processors</li>
+    </ul>
+    <p>
+      The app uses the following open-source libraries solely for UI and gameplay functionality. None of these collect personal data:
+    </p>
+    <ul>
+      <li>React Native – UI framework</li>
+      <li>React Native Reanimated – animations</li>
+      <li>React Native Gesture Handler – touch interactions</li>
+      <li>React Native Haptic Feedback – device haptics</li>
+      <li>React Native Sound – audio playback</li>
+      <li>React Native Safe Area Context – screen layout</li>
+      <li>React Native Vector Icons – iconography</li>
+      <li>AsyncStorage – local data persistence</li>
+    </ul>
+
+    <h2>6. Children's Privacy</h2>
+    <p>
+      CubiqO is suitable for all ages. We do not knowingly collect any personal information from children under 13 (or the applicable age in your jurisdiction). Since we collect no personal data from any user, no special handling is required.
+    </p>
+
+    <h2>7. Permissions</h2>
+    <p>CubiqO may request the following device permissions:</p>
+    <ul>
+      <li><strong>Vibration</strong> – used for haptic feedback during gameplay</li>
+    </ul>
+    <p>No other sensitive device permissions (camera, location, microphone, contacts, etc.) are requested or used.</p>
+
+    <h2>8. Data Security</h2>
+    <p>
+      Since all data is stored locally on your device and never transmitted, your data is protected by your device's own security mechanisms (screen lock, device encryption, etc.).
+    </p>
+
+    <h2>9. Your Rights</h2>
+    <p>You have full control over your data. You can:</p>
+    <ul>
+      <li>Clear all game data by uninstalling the app</li>
+      <li>Clear app data via your device's Settings → Apps → CubiqO → Clear Data</li>
+    </ul>
+
+    <h2>10. Changes to This Policy</h2>
+    <p>
+      We may update this Privacy Policy from time to time. Any changes will be reflected by updating the "Last updated" date at the top of this page. We encourage you to review this policy periodically.
+    </p>
+
+    <h2>11. Contact Us</h2>
+    <p>
+      If you have any questions or concerns about this Privacy Policy, please contact us at:
+    </p>
+    <div class="highlight-box">
+      <p>📧 <strong>Email:</strong> <a href="mailto:support@cubiqo.app">support@cubiqo.app</a></p>
+    </div>
+
+  </div>
+
+  <footer>
+    <p>© 2026 CubiqO. All rights reserved.</p>
+    <p style="margin-top: 6px;">
+      <a href="Terms.html">Terms &amp; Conditions</a>
+    </p>
+  </footer>
+
+</body>
+</html>

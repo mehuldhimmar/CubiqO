@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "682209658289",
+    "project_id": "cubiqo-c340a",
+    "storage_bucket": "cubiqo-c340a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:682209658289:android:258e82e3d10a6f4b8c2990",
+        "android_client_info": {
+          "package_name": "com.cubiqo"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBFwuSJ8cQHAXTWZ_OMoIYbTKwyreLC68c"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

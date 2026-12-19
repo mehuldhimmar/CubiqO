@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 import { BlockLogo } from '../components/BlockLogo';
 import { useTheme, type Palette } from '../theme';
+import { BannerAdSlot } from '../../ads/BannerAdSlot';
 
 const MAX_LEVEL = 1000;
 
@@ -19,10 +20,16 @@ const createStyles = (theme: Palette) =>
     container: {
       flex: 1,
       backgroundColor: theme.background,
+      paddingHorizontal: 24,
+      paddingTop: 12,
+      paddingBottom: 8,
+      overflow: 'hidden',
+    },
+    content: {
+      flex: 1,
+      width: '100%',
       alignItems: 'center',
       justifyContent: 'center',
-      padding: 24,
-      overflow: 'hidden',
     },
     inner: {
       width: '100%',
@@ -50,7 +57,7 @@ const createStyles = (theme: Palette) =>
       opacity: 0.09,
     },
     subtitle: {
-      marginTop: 32,
+      marginTop: 24,
       color: theme.textSecondary,
       fontSize: 14,
       fontWeight: '700',
@@ -75,7 +82,7 @@ const createStyles = (theme: Palette) =>
     statsRow: {
       flexDirection: 'row',
       gap: 16,
-      marginTop: 32,
+      marginTop: 24,
     },
     card: {
       flex: 1,
@@ -105,7 +112,7 @@ const createStyles = (theme: Palette) =>
     },
     levelCard: {
       width: '100%',
-      marginTop: 24,
+      marginTop: 16,
       backgroundColor: theme.surface,
       borderRadius: 20,
       borderWidth: 1,
@@ -148,7 +155,12 @@ const createStyles = (theme: Palette) =>
     actions: {
       width: '100%',
       gap: 16,
-      marginTop: 32,
+      marginTop: 24,
+    },
+    adWrap: {
+      width: '100%',
+      alignItems: 'center',
+      paddingTop: 8,
     },
     button: {
       height: 54,
@@ -266,37 +278,43 @@ export function HomeScreen({ bestScore, level, hasSavedGame, onPlay, onContinue,
       <View style={styles.glowTop} pointerEvents="none" />
       <View style={styles.glowBottom} pointerEvents="none" />
 
-      <View style={styles.inner}>
-        <Animated.View style={logoStyle}>
-          <BlockLogo blockSize={42} gap={8} />
-        </Animated.View>
-        <Text style={styles.subtitle}>BLOCK PUZZLE</Text>
-        <View style={styles.pill}>
-          <Text style={styles.pillText}>1000 LEVELS</Text>
+      <View style={styles.content}>
+        <View style={styles.inner}>
+          <Animated.View style={logoStyle}>
+            <BlockLogo blockSize={42} gap={8} />
+          </Animated.View>
+          <Text style={styles.subtitle}>BLOCK PUZZLE</Text>
+          <View style={styles.pill}>
+            <Text style={styles.pillText}>1000 LEVELS</Text>
+          </View>
+
+          <Animated.View style={[styles.statsRow, bodyStyle]}>
+            <StatCard valueColor={theme.accent} label="Highest Score" value={String(bestScore)} />
+            <StatCard valueColor={theme.success} label="Levels Completed" value={String(levelsCompleted)} />
+          </Animated.View>
+
+          <Animated.View style={[styles.levelCard, bodyStyle]}>
+            <View style={styles.levelHeader}>
+              <Text style={styles.levelLabel}>Current Level</Text>
+              <Text style={styles.levelValue}>
+                {level} <Text style={styles.levelOf}>/ {MAX_LEVEL}</Text>
+              </Text>
+            </View>
+            <View style={styles.progressTrack}>
+              <View style={[styles.progressFill, progressWidthStyle]} />
+            </View>
+          </Animated.View>
+
+          <Animated.View style={[styles.actions, actionsStyle]}>
+            <MenuButton label="Play" primary onPress={onPlay} />
+            <MenuButton label="Continue" onPress={onContinue} disabled={!hasSavedGame} />
+            <MenuButton label="Settings" onPress={onSettings} />
+          </Animated.View>
         </View>
+      </View>
 
-        <Animated.View style={[styles.statsRow, bodyStyle]}>
-          <StatCard valueColor={theme.accent} label="Highest Score" value={String(bestScore)} />
-          <StatCard valueColor={theme.success} label="Levels Completed" value={String(levelsCompleted)} />
-        </Animated.View>
-
-        <Animated.View style={[styles.levelCard, bodyStyle]}>
-          <View style={styles.levelHeader}>
-            <Text style={styles.levelLabel}>Current Level</Text>
-            <Text style={styles.levelValue}>
-              {level} <Text style={styles.levelOf}>/ {MAX_LEVEL}</Text>
-            </Text>
-          </View>
-          <View style={styles.progressTrack}>
-            <View style={[styles.progressFill, progressWidthStyle]} />
-          </View>
-        </Animated.View>
-
-        <Animated.View style={[styles.actions, actionsStyle]}>
-          <MenuButton label={`Play Level ${level}`} primary onPress={onPlay} />
-          {hasSavedGame ? <MenuButton label="Continue" onPress={onContinue} /> : null}
-          <MenuButton label="Settings" onPress={onSettings} />
-        </Animated.View>
+      <View style={styles.adWrap}>
+        <BannerAdSlot slot="home" />
       </View>
     </View>
   );
