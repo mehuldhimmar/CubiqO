@@ -2,9 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ElementRef } fr
 import {
   Animated,
   Easing,
-  Pressable,
   StyleSheet,
-  Text,
   View,
   type LayoutChangeEvent,
 } from 'react-native';
@@ -12,7 +10,7 @@ import type { BoardCell, GameState, ShapeDefinition } from '../../engine';
 import { linesRequiredForLevel } from '../../engine';
 import { Board, type BoardViewHandle } from '../components/Board';
 import { BlockTray, type DraggableBlockHandlers } from '../components/BlockTray';
-import { ScorePanel } from '../components/ScorePanel';
+import { GameTopBar } from '../components/GameTopBar';
 import { BlockPiece, trayColor } from '../components/BlockPiece';
 import {
   computeBoardGeometry,
@@ -20,7 +18,7 @@ import {
   type BoardLayout,
 } from '../../hooks/usePlacementPreview';
 import type { LevelCompleteInfo, PlaceOutcome } from '../../hooks/useGame';
-import { useTheme, type Palette, radius, spacing, typography } from '../theme';
+import { useTheme, type Palette, spacing } from '../theme';
 import { BannerAdSlot } from '../../ads/BannerAdSlot';
 
 const MAX_BOARD_SIZE = 420;
@@ -35,7 +33,6 @@ interface GameScreenProps {
   selectBlock: (index: number | null) => void;
   place: (blockIndex: number, origin: BoardCell) => PlaceOutcome;
   onLevelComplete: (info: LevelCompleteInfo) => void;
-  onHome: () => void;
 }
 
 interface DragPieceState {
@@ -61,21 +58,6 @@ const createStyles = (theme: Palette) =>
     },
     content: {
       flex: 1,
-    },
-    topBar: {
-      flexDirection: 'row',
-      justifyContent: 'flex-end',
-      marginBottom: spacing.xs,
-    },
-    homeButton: {
-      backgroundColor: theme.surface,
-      borderRadius: radius.sm,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.xs,
-    },
-    homeText: {
-      color: theme.textSecondary,
-      ...typography.badge,
     },
     boardArea: {
       width: '100%',
@@ -111,7 +93,6 @@ export function GameScreen({
   selectBlock,
   place,
   onLevelComplete,
-  onHome,
 }: GameScreenProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
@@ -132,7 +113,16 @@ export function GameScreen({
   const [boardFit, setBoardFit] = useState(0);
   const [dragPiece, setDragPiece] = useState<DragPieceState | null>(null);
   const dragPieceRef = useRef<DragPieceState | null>(null);
+  const [floatingVisible, setFloatingVisible] = useState(false);
+  const showFloatingFrame = useRef<number | null>(null);
   const [overlay, setOverlay] = useState<OverlayState | null>(null);
+
+  const cancelShowFloating = useCallback(() => {
+    if (showFloatingFrame.current !== null) {
+      cancelAnimationFrame(showFloatingFrame.current);
+      showFloatingFrame.current = null;
+    }
+  }, []);
 
   const resolvePlacement = usePlacementPreview(game.board);
 
@@ -170,6 +160,15 @@ export function GameScreen({
       }
     };
   }, [boardFit, measureLayouts]);
+
+  useEffect(() => {
+    if (!floatingVisible && !dragPiece && !settleAnimation.current) {
+      position.setValue({ x: 0, y: 0 });
+      pieceOpacity.setValue(1);
+    }
+  }, [floatingVisible, dragPiece, position, pieceOpacity]);
+
+  useEffect(() => cancelShowFloating, [cancelShowFloating]);
 
   const onBoardAreaLayout = useCallback(
     (event: LayoutChangeEvent) => {
@@ -227,18 +226,19 @@ export function GameScreen({
           return;
         }
         dragPieceRef.current = null;
+        cancelShowFloating();
+        setFloatingVisible(false);
         setDragPiece(null);
-        position.setValue({ x: 0, y: 0 });
-        pieceOpacity.setValue(1);
       });
     },
-    [position, pieceOpacity],
+    [cancelShowFloating, position, pieceOpacity],
   );
 
   const onDragStart = useCallback(
     (index: number, info: { pageX: number; pageY: number }) => {
       settleAnimation.current?.stop();
       settleAnimation.current = null;
+      cancelShowFloating();
       pieceOpacity.setValue(1);
       measureLayouts(false);
 
@@ -262,11 +262,20 @@ export function GameScreen({
         ? { index, block, cellSize, pitch }
         : null;
       dragPieceRef.current = nextPiece;
+      setFloatingVisible(false);
       setDragPiece(nextPiece);
+      if (nextPiece) {
+        showFloatingFrame.current = requestAnimationFrame(() => {
+          showFloatingFrame.current = null;
+          if (dragPieceRef.current === nextPiece) {
+            setFloatingVisible(true);
+          }
+        });
+      }
       setOverlay(null);
       selectBlock(index);
     },
-    [game.availableBlocks, measureLayouts, pieceOpacity, position, selectBlock],
+    [game.availableBlocks, cancelShowFloating, measureLayouts, pieceOpacity, position, selectBlock],
   );
 
   const onDragMove = useCallback(
@@ -389,19 +398,11 @@ export function GameScreen({
   return (
     <View ref={containerRef} style={styles.container}>
       <View style={styles.content}>
-        <View style={styles.topBar}>
-          <Pressable accessibilityRole="button" onPress={onHome} style={styles.homeButton}>
-            <Text style={styles.homeText}>Home</Text>
-          </Pressable>
-        </View>
-
-        <ScorePanel
-          score={game.score}
-          bestScore={game.bestScore}
-          combo={game.combo}
+        <GameTopBar
           level={game.level}
+          movesRemaining={Math.max(0, game.movesAllowed - game.movesUsed)}
           linesClearedInLevel={game.linesClearedInLevel}
-          linesForLevel={linesRequiredForLevel(game.level)}
+          targetLines={linesRequiredForLevel(game.level)}
         />
 
         <View style={styles.boardArea} onLayout={onBoardAreaLayout}>
@@ -427,7 +428,7 @@ export function GameScreen({
         <BannerAdSlot slot="game" />
       </View>
 
-      {dragPiece ? (
+      {floatingVisible && dragPiece ? (
         <Animated.View
           pointerEvents="none"
           style={[

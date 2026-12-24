@@ -109,6 +109,7 @@ function AppNavigator({
     selectedIndex,
     startNewGame,
     continueGame,
+    retryLevel,
     place,
     selectBlock,
     resetToHome,
@@ -138,6 +139,7 @@ function AppNavigator({
           navigate('settings');
           return true;
         case 'game':
+          resetToHome();
           navigate('home');
           return true;
         case 'gameOver':
@@ -156,7 +158,7 @@ function AppNavigator({
 
     const sub = BackHandler.addEventListener('hardwareBackPress', backAction);
     return () => sub.remove();
-  }, [screen]);
+  }, [screen, resetToHome]);
 
   const handleOpenWebView = (page: WebViewPage) => {
     setWebViewPage(page);
@@ -227,10 +229,6 @@ function AppNavigator({
             selectBlock={selectBlock}
             place={place}
             onLevelComplete={handleLevelComplete}
-            onHome={() => {
-              resetToHome();
-              navigate('home');
-            }}
           />
         ) : screen === 'game' ? (
           <View style={[styles.center, { backgroundColor: theme.background }]}>
@@ -266,8 +264,8 @@ function AppNavigator({
         {screen === 'gameOver' && game ? (
           <GameOverScreen
             game={game}
-            onPlayAgain={() => {
-              startNewGame();
+            onRetryLevel={() => {
+              retryLevel();
               navigate('game');
             }}
             onHome={() => navigate('home')}

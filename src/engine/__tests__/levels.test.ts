@@ -1,13 +1,17 @@
 import { generateBlockSet } from '../generator';
 import {
+  LEVEL_MOVE_LIMITS,
   MAX_LEVEL,
   MAX_LINES_FOR_LEVEL,
+  MAX_MOVE_LIMIT,
+  MIN_MOVE_LIMIT,
   STARTING_LEVEL,
   clampLevel,
   createLevelGenerator,
   difficultyProgress,
   levelWeights,
   linesRequiredForLevel,
+  movesAllowedForLevel,
   shapeDifficulty,
 } from '../levels';
 import { getShapeById } from '../shapes';
@@ -44,6 +48,35 @@ describe('level helpers', () => {
     expect(difficultyProgress(MAX_LEVEL)).toBe(1);
     expect(difficultyProgress(500)).toBeGreaterThan(0);
     expect(difficultyProgress(500)).toBeLessThan(1);
+  });
+
+  it('provides a configurable move limit for each level', () => {
+    expect(movesAllowedForLevel(STARTING_LEVEL)).toBe(20);
+    expect(movesAllowedForLevel(0)).toBe(movesAllowedForLevel(STARTING_LEVEL));
+    expect(movesAllowedForLevel(2000)).toBe(movesAllowedForLevel(MAX_LEVEL));
+
+    let previous = 0;
+    for (const level of [1, 2, 10, 50, 100, 300, 500, 800, MAX_LEVEL]) {
+      const limit = movesAllowedForLevel(level);
+      expect(limit).toBeGreaterThanOrEqual(previous);
+      expect(limit).toBeGreaterThanOrEqual(MIN_MOVE_LIMIT);
+      expect(limit).toBeLessThanOrEqual(MAX_MOVE_LIMIT);
+      previous = limit;
+    }
+
+    const mutable = LEVEL_MOVE_LIMITS as Record<number, number>;
+    const original = mutable[7];
+    try {
+      mutable[7] = 33;
+      expect(movesAllowedForLevel(7)).toBe(33);
+      expect(movesAllowedForLevel(8)).not.toBe(33);
+    } finally {
+      if (original === undefined) {
+        delete mutable[7];
+      } else {
+        mutable[7] = original;
+      }
+    }
   });
 
   it('labels shapes with a difficulty from 1 to 5', () => {

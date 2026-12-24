@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { applyMove, createLevelGenerator, startNewGame } from '../engine';
+import { applyMove, clampLevel, createLevelGenerator, startNewGame } from '../engine';
 import type { BoardCell, GameState } from '../engine';
 import {
   clearSave,
@@ -25,6 +25,7 @@ export interface LevelCompleteInfo {
 export interface PlaceOutcome {
   placed: boolean;
   levelCompleted: boolean;
+  outOfMoves: boolean;
   newLevel: number;
   levelCompleteInfo?: LevelCompleteInfo;
 }
@@ -38,6 +39,7 @@ export interface UseGameResult {
   selectedIndex: number | null;
   startNewGame: () => void;
   continueGame: () => Promise<void>;
+  retryLevel: () => void;
   place: (blockIndex: number, origin: BoardCell) => PlaceOutcome;
   selectBlock: (blockIndex: number | null) => void;
   resetToHome: () => void;
@@ -145,7 +147,7 @@ export function useGame(): UseGameResult {
     (blockIndex: number, origin: BoardCell): PlaceOutcome => {
       const current = gameRef.current;
       if (!current) {
-        return { placed: false, levelCompleted: false, newLevel: 0 };
+        return { placed: false, levelCompleted: false, outOfMoves: false, newLevel: 0 };
       }
       const result = applyMove(
         current,
@@ -154,7 +156,12 @@ export function useGame(): UseGameResult {
         createLevelGenerator(current.level),
       );
       if (!result.placed) {
-        return { placed: false, levelCompleted: false, newLevel: current.level };
+        return {
+          placed: false,
+          levelCompleted: false,
+          outOfMoves: result.outOfMoves,
+          newLevel: current.level,
+        };
       }
 
       setGame(result.state);
@@ -200,12 +207,30 @@ export function useGame(): UseGameResult {
       return {
         placed: true,
         levelCompleted: result.levelCompleted,
+        outOfMoves: result.outOfMoves,
         newLevel: result.newLevel,
         levelCompleteInfo,
       };
     },
     [updateLevelProgress],
   );
+
+  const retryLevel = useCallback(() => {
+    const failed = gameRef.current;
+    const level = clampLevel(failed?.level ?? levelProgressRef.current);
+    const fresh = startNewGame(
+      bestScoreRef.current,
+      createLevelGenerator(level),
+      level,
+      failed?.scoreAtLevelStart ?? 0,
+    );
+    setGame(fresh);
+    gameRef.current = fresh;
+    setSelectedIndex(null);
+    setHasSavedGame(true);
+    savedExistsRef.current = true;
+    saveGame(fresh).catch(() => {});
+  }, []);
 
   const selectBlock = useCallback((blockIndex: number | null) => {
     setSelectedIndex(blockIndex);
@@ -225,6 +250,7 @@ export function useGame(): UseGameResult {
     selectedIndex,
     startNewGame: startNewGameGame,
     continueGame,
+    retryLevel,
     place,
     selectBlock,
     resetToHome,

@@ -6,7 +6,10 @@ import {
   BOARD_SIZE,
   BLOCKS_PER_SET,
   clampLevel,
+  MAX_MOVE_LIMIT,
+  movesAllowedForLevel,
   STARTING_LEVEL,
+  type GameOverReason,
 } from '../engine';
 
 export interface SavePayload {
@@ -18,6 +21,9 @@ export interface SavePayload {
   linesClearedInLevel?: number;
   totalLinesCleared?: number;
   scoreAtLevelStart?: number;
+  movesAllowed?: number;
+  movesUsed?: number;
+  gameOverReason?: GameOverReason;
   availableBlocks: NonNullable<GameState['availableBlocks']>;
   status: GameState['status'];
 }
@@ -67,6 +73,11 @@ export function validateSavePayload(payload: unknown): payload is SavePayload {
     optionalInt(candidate.linesClearedInLevel) &&
     optionalInt(candidate.totalLinesCleared) &&
     optionalInt(candidate.scoreAtLevelStart) &&
+    optionalInt(candidate.movesAllowed) &&
+    optionalInt(candidate.movesUsed) &&
+    (candidate.gameOverReason === undefined ||
+      candidate.gameOverReason === 'outOfMoves' ||
+      candidate.gameOverReason === 'noValidPlacement') &&
     Array.isArray(candidate.availableBlocks) &&
     candidate.availableBlocks.length <= BLOCKS_PER_SET &&
     candidate.availableBlocks.every(isShapeBlock) &&
@@ -84,6 +95,9 @@ export function toSavePayload(state: GameState): SavePayload {
     linesClearedInLevel: state.linesClearedInLevel,
     totalLinesCleared: state.totalLinesCleared,
     scoreAtLevelStart: state.scoreAtLevelStart,
+    movesAllowed: state.movesAllowed,
+    movesUsed: state.movesUsed,
+    gameOverReason: state.gameOverReason,
     availableBlocks: state.availableBlocks,
     status: state.status,
   };
@@ -110,18 +124,33 @@ export async function loadSavedGame(): Promise<GameState | null> {
     if (!validateSavePayload(parsed)) {
       return null;
     }
+    const level = clampLevel(parsed.level ?? STARTING_LEVEL);
+    const movesAllowed =
+      typeof parsed.movesAllowed === 'number' &&
+      Number.isFinite(parsed.movesAllowed) &&
+      parsed.movesAllowed > 0
+        ? Math.min(Math.round(parsed.movesAllowed), MAX_MOVE_LIMIT)
+        : movesAllowedForLevel(level);
+    const movesUsed = Math.max(
+      0,
+      Math.min(Math.round(parsed.movesUsed ?? 0), movesAllowed),
+    );
+    const outOfMoves = movesUsed >= movesAllowed;
     return {
       board: parsed.board,
       score: parsed.score,
       combo: parsed.combo,
       highestCombo: parsed.highestCombo,
       bestScore: await loadBestScore(),
-      level: clampLevel(parsed.level ?? STARTING_LEVEL),
+      level,
       linesClearedInLevel: parsed.linesClearedInLevel ?? 0,
       totalLinesCleared: parsed.totalLinesCleared ?? 0,
       scoreAtLevelStart: parsed.scoreAtLevelStart ?? 0,
+      movesAllowed,
+      movesUsed,
+      gameOverReason: outOfMoves ? 'outOfMoves' : parsed.gameOverReason,
       availableBlocks: parsed.availableBlocks,
-      status: parsed.status,
+      status: outOfMoves ? 'gameOver' : parsed.status,
     };
   } catch {
     return null;
@@ -165,6 +194,8 @@ export function getDefaultState(bestScore: number, status: 'active' | 'gameOver'
     linesClearedInLevel: 0,
     totalLinesCleared: 0,
     scoreAtLevelStart: 0,
+    movesAllowed: movesAllowedForLevel(STARTING_LEVEL),
+    movesUsed: 0,
     availableBlocks: [],
     status,
   };

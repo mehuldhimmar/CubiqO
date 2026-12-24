@@ -1,7 +1,13 @@
 import { createEmptyBoard } from './board';
 import { BOARD_SIZE } from './constants';
 import { generateBlockSet } from './generator';
-import { clampLevel, linesRequiredForLevel, MAX_LEVEL, STARTING_LEVEL } from './levels';
+import {
+  clampLevel,
+  linesRequiredForLevel,
+  MAX_LEVEL,
+  movesAllowedForLevel,
+  STARTING_LEVEL,
+} from './levels';
 import { canPlace, placeBlock } from './placement';
 import { clearLines } from './lines';
 import { nextCombo, totalMoveScore } from './scoring';
@@ -13,18 +19,23 @@ export function startNewGame(
   bestScore: number = 0,
   generator: BlockGenerator = generateBlockSet,
   level: number = STARTING_LEVEL,
+  initialScore: number = 0,
 ): GameState {
   const startingLevel = clampLevel(level);
+  const safeScore = Math.max(0, initialScore);
   return {
     board: createEmptyBoard(),
-    score: 0,
-    bestScore,
+    score: safeScore,
+    bestScore: Math.max(bestScore, safeScore),
     combo: 0,
     highestCombo: 0,
     level: startingLevel,
     linesClearedInLevel: 0,
     totalLinesCleared: 0,
-    scoreAtLevelStart: 0,
+    scoreAtLevelStart: safeScore,
+    movesAllowed: movesAllowedForLevel(startingLevel),
+    movesUsed: 0,
+    gameOverReason: undefined,
     availableBlocks: generator(),
     status: 'active',
   };
@@ -54,8 +65,11 @@ export function checkGameOver(state: GameState): GameState {
   if (state.status === 'gameOver') {
     return state;
   }
+  if (state.movesUsed >= state.movesAllowed) {
+    return { ...state, status: 'gameOver', gameOverReason: 'outOfMoves' };
+  }
   if (!hasAnyValidMove(state)) {
-    return { ...state, status: 'gameOver' };
+    return { ...state, status: 'gameOver', gameOverReason: 'noValidPlacement' };
   }
   return state;
 }
@@ -74,10 +88,13 @@ export function applyMove(
     levelScore: 0,
     placed: false,
     levelCompleted: false,
+    outOfMoves: state.status === 'gameOver' || state.movesUsed >= state.movesAllowed,
+    movesUsed: state.movesUsed,
+    movesRemaining: Math.max(0, state.movesAllowed - state.movesUsed),
     newLevel: state.level,
   });
 
-  if (state.status === 'gameOver') {
+  if (state.status === 'gameOver' || state.movesUsed >= state.movesAllowed) {
     return noOpResult();
   }
 
@@ -108,6 +125,7 @@ export function applyMove(
   const bestScore = Math.max(state.bestScore, score);
   const totalLinesCleared = state.totalLinesCleared + clearing.linesCleared;
   const levelScore = score - state.scoreAtLevelStart;
+  const movesUsed = state.movesUsed + 1;
 
   const regenerateTray = levelCompleted || remaining.length === 0;
   const availableBlocks = regenerateTray ? generator() : remaining;
@@ -122,18 +140,26 @@ export function applyMove(
     linesClearedInLevel,
     totalLinesCleared,
     scoreAtLevelStart: levelCompleted ? score : state.scoreAtLevelStart,
+    movesAllowed: levelCompleted ? movesAllowedForLevel(level) : state.movesAllowed,
+    movesUsed: levelCompleted ? 0 : movesUsed,
+    gameOverReason: undefined,
     availableBlocks,
     status: 'active',
   };
 
   return {
-    state: checkGameOver(nextState),
+    state: levelCompleted ? nextState : checkGameOver(nextState),
     linesCleared: clearing.linesCleared,
     comboAfterMove: newCombo,
     scoreGained: gained,
     levelScore,
     placed: true,
     levelCompleted,
+    outOfMoves: !levelCompleted && movesUsed >= state.movesAllowed,
+    movesUsed: levelCompleted ? 0 : movesUsed,
+    movesRemaining: levelCompleted
+      ? movesAllowedForLevel(level)
+      : Math.max(0, state.movesAllowed - movesUsed),
     newLevel: level,
   };
 }

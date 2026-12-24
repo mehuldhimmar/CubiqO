@@ -18,6 +18,7 @@ export type PlacedBlock = {
 };
 
 export type GameStatus = 'active' | 'gameOver';
+export type GameOverReason = 'outOfMoves' | 'noValidPlacement';
 
 export interface GameState {
   board: Board;
@@ -29,6 +30,9 @@ export interface GameState {
   linesClearedInLevel: number;
   totalLinesCleared: number;
   scoreAtLevelStart: number;
+  movesAllowed: number;
+  movesUsed: number;
+  gameOverReason?: GameOverReason;
   availableBlocks: ShapeDefinition[];
   status: GameStatus;
 }
@@ -48,6 +52,9 @@ export interface MoveResult {
   levelScore: number;
   placed: boolean;
   levelCompleted: boolean;
+  outOfMoves: boolean;
+  movesUsed: number;
+  movesRemaining: number;
   newLevel: number;
 }
 
@@ -60,6 +67,9 @@ export interface SavedGamePayload {
   linesClearedInLevel?: number;
   totalLinesCleared?: number;
   scoreAtLevelStart?: number;
+  movesAllowed?: number;
+  movesUsed?: number;
+  gameOverReason?: GameOverReason;
   availableBlocks: ShapeDefinition[];
   status: GameStatus;
 }

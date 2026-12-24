@@ -1,7 +1,7 @@
 import { applyMove, checkGameOver, hasAnyValidMove, startNewGame } from '../game';
 import { createEmptyBoard, setCell } from '../board';
 import { BOARD_SIZE } from '../constants';
-import { linesRequiredForLevel, MAX_LEVEL } from '../levels';
+import { linesRequiredForLevel, MAX_LEVEL, movesAllowedForLevel } from '../levels';
 import type { Board, GameState, ShapeDefinition } from '../types';
 
 const single: ShapeDefinition = {
@@ -45,6 +45,10 @@ function stateWith(
       | 'linesClearedInLevel'
       | 'totalLinesCleared'
       | 'scoreAtLevelStart'
+      | 'movesAllowed'
+      | 'movesUsed'
+      | 'status'
+      | 'gameOverReason'
     >
   > = {},
 ): GameState {
@@ -58,6 +62,8 @@ function stateWith(
     linesClearedInLevel: 0,
     totalLinesCleared: 0,
     scoreAtLevelStart: 0,
+    movesAllowed: movesAllowedForLevel(1),
+    movesUsed: 0,
     availableBlocks: blocks,
     status: 'active',
     ...overrides,
@@ -314,5 +320,124 @@ describe('game orchestration', () => {
     expect(result.levelCompleted).toBe(true);
     expect(result.levelScore).toBe(90 + result.scoreGained);
     expect(result.state.scoreAtLevelStart).toBe(result.state.score);
+  });
+
+  describe('move-limited gameplay', () => {
+    it('initializes the move budget from the level configuration', () => {
+      expect(startNewGame(0, () => [single], 1).movesAllowed).toBe(20);
+      expect(startNewGame(0, () => [single], 1).movesUsed).toBe(0);
+      expect(startNewGame(0, () => [single], 25).movesAllowed).toBe(
+        movesAllowedForLevel(25),
+      );
+    });
+
+    it('consumes exactly one move per valid placement and none for invalid placements', () => {
+      let game = stateWith([bigSquare, single], undefined, { movesAllowed: 5 });
+      const invalid = applyMove(game, 0, { row: 7, column: 7 });
+      expect(invalid.placed).toBe(false);
+      expect(invalid.state.movesUsed).toBe(0);
+      expect(invalid.movesRemaining).toBe(5);
+
+      const first = applyMove(game, 0, { row: 0, column: 0 });
+      expect(first.placed).toBe(true);
+      expect(first.state.movesUsed).toBe(1);
+      expect(first.movesUsed).toBe(1);
+      expect(first.movesRemaining).toBe(4);
+      expect(first.state.status).toBe('active');
+      game = first.state;
+
+      const second = applyMove(game, 0, { row: 0, column: 0 });
+      expect(second.placed).toBe(false);
+      expect(second.state.movesUsed).toBe(1);
+      expect(second.state).toBe(game);
+    });
+
+    it('triggers out-of-moves game over only when the final move does not complete the level', () => {
+      const game = stateWith([single, single], undefined, {
+        movesAllowed: 2,
+        movesUsed: 1,
+      });
+      const result = applyMove(game, 0, { row: 0, column: 0 });
+      expect(result.placed).toBe(true);
+      expect(result.levelCompleted).toBe(false);
+      expect(result.outOfMoves).toBe(true);
+      expect(result.state.status).toBe('gameOver');
+      expect(result.state.gameOverReason).toBe('outOfMoves');
+      expect(result.state.movesUsed).toBe(2);
+      expect(result.state.movesAllowed).toBe(2);
+
+      const afterGameOver = applyMove(result.state, 0, { row: 1, column: 1 });
+      expect(afterGameOver.placed).toBe(false);
+      expect(afterGameOver.state).toBe(result.state);
+      expect(afterGameOver.state.movesUsed).toBe(2);
+    });
+
+    it('gives level completion priority when the final valid move completes the level', () => {
+      const game = stateWith(
+        [single],
+        boardWithSingleGap(7, 0),
+        {
+          linesClearedInLevel: linesRequiredForLevel(1) - 1,
+          movesAllowed: 1,
+          movesUsed: 0,
+        },
+      );
+
+      const result = applyMove(game, 0, { row: 0, column: 7 });
+      expect(result.placed).toBe(true);
+      expect(result.levelCompleted).toBe(true);
+      expect(result.outOfMoves).toBe(false);
+      expect(result.state.status).toBe('active');
+      expect(result.state.gameOverReason).toBeUndefined();
+      expect(result.state.level).toBe(2);
+      expect(result.state.movesUsed).toBe(0);
+      expect(result.state.movesAllowed).toBe(movesAllowedForLevel(2));
+    });
+
+    it('reports the game over reason for both exhaustion and no valid placement', () => {
+      const noMovesLeft = stateWith([single], undefined, {
+        movesAllowed: 3,
+        movesUsed: 3,
+      });
+      expect(checkGameOver(noMovesLeft).status).toBe('gameOver');
+      expect(checkGameOver(noMovesLeft).gameOverReason).toBe('outOfMoves');
+
+      const blocked = stateWith([single], Array<0 | 1>(64).fill(1), {
+        movesAllowed: 5,
+        movesUsed: 0,
+      });
+      expect(checkGameOver(blocked).status).toBe('gameOver');
+      expect(checkGameOver(blocked).gameOverReason).toBe('noValidPlacement');
+    });
+
+    it('retry resets the board, moves and level state while preserving prior score', () => {
+      const failed = stateWith([single], Array<0 | 1>(64).fill(1), {
+        level: 3,
+        score: 220,
+        scoreAtLevelStart: 150,
+        bestScore: 300,
+        movesAllowed: movesAllowedForLevel(3),
+        movesUsed: movesAllowedForLevel(3),
+        status: 'gameOver',
+        gameOverReason: 'outOfMoves',
+      });
+
+      const retry = startNewGame(
+        failed.bestScore,
+        () => [single, hline2, bigSquare],
+        failed.level,
+        failed.scoreAtLevelStart,
+      );
+      expect(retry.board.every(cell => cell === 0)).toBe(true);
+      expect(retry.movesUsed).toBe(0);
+      expect(retry.movesAllowed).toBe(movesAllowedForLevel(3));
+      expect(retry.level).toBe(3);
+      expect(retry.score).toBe(150);
+      expect(retry.scoreAtLevelStart).toBe(150);
+      expect(retry.bestScore).toBe(300);
+      expect(retry.status).toBe('active');
+      expect(retry.gameOverReason).toBeUndefined();
+      expect(retry.availableBlocks).toHaveLength(3);
+    });
   });
 });
