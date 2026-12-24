@@ -3,8 +3,7 @@ import { Animated, StyleSheet, Text, View } from 'react-native';
 import { BlockLogo } from '../components/BlockLogo';
 import { useTheme, type Palette } from '../theme';
 import { BannerAdSlot } from '../../ads/BannerAdSlot';
-
-const MAX_LEVEL = 1000;
+import { MAX_LEVEL } from '../../engine/levels';
 
 interface HomeScreenProps {
   bestScore: number;
@@ -136,10 +135,6 @@ const createStyles = (theme: Palette) =>
       color: theme.textPrimary,
       fontSize: 15,
       fontWeight: '800',
-    },
-    levelOf: {
-      color: theme.textSecondary,
-      fontWeight: '600',
     },
     progressTrack: {
       height: 8,
@@ -285,7 +280,7 @@ export function HomeScreen({ bestScore, level, hasSavedGame, onPlay, onContinue,
           </Animated.View>
           <Text style={styles.subtitle}>BLOCK PUZZLE</Text>
           <View style={styles.pill}>
-            <Text style={styles.pillText}>1000 LEVELS</Text>
+            <Text style={styles.pillText}>LEVEL UP</Text>
           </View>
 
           <Animated.View style={[styles.statsRow, bodyStyle]}>
@@ -296,9 +291,7 @@ export function HomeScreen({ bestScore, level, hasSavedGame, onPlay, onContinue,
           <Animated.View style={[styles.levelCard, bodyStyle]}>
             <View style={styles.levelHeader}>
               <Text style={styles.levelLabel}>Current Level</Text>
-              <Text style={styles.levelValue}>
-                {level} <Text style={styles.levelOf}>/ {MAX_LEVEL}</Text>
-              </Text>
+              <Text style={styles.levelValue}>{level}</Text>
             </View>
             <View style={styles.progressTrack}>
               <View style={[styles.progressFill, progressWidthStyle]} />

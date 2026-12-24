@@ -1,20 +1,24 @@
-import { useCallback, useMemo, useRef, useState, type ElementRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ElementRef } from 'react';
 import {
   Animated,
+  Easing,
   Pressable,
   StyleSheet,
   Text,
   View,
   type LayoutChangeEvent,
 } from 'react-native';
-import type { BoardCell, GameState } from '../../engine';
-import { BOARD_SIZE, linesRequiredForLevel } from '../../engine';
-import { targetCells } from '../../engine';
+import type { BoardCell, GameState, ShapeDefinition } from '../../engine';
+import { linesRequiredForLevel } from '../../engine';
 import { Board, type BoardViewHandle } from '../components/Board';
 import { BlockTray, type DraggableBlockHandlers } from '../components/BlockTray';
 import { ScorePanel } from '../components/ScorePanel';
 import { BlockPiece, trayColor } from '../components/BlockPiece';
-import { usePlacementPreview, type BoardLayout } from '../../hooks/usePlacementPreview';
+import {
+  computeBoardGeometry,
+  usePlacementPreview,
+  type BoardLayout,
+} from '../../hooks/usePlacementPreview';
 import type { LevelCompleteInfo, PlaceOutcome } from '../../hooks/useGame';
 import { useTheme, type Palette, radius, spacing, typography } from '../theme';
 import { BannerAdSlot } from '../../ads/BannerAdSlot';
@@ -22,6 +26,8 @@ import { BannerAdSlot } from '../../ads/BannerAdSlot';
 const MAX_BOARD_SIZE = 420;
 const FLOAT_CELL_SIZE = 26;
 const FLOAT_PITCH = FLOAT_CELL_SIZE + 2;
+const SNAP_DURATION = 130;
+const RETURN_DURATION = 150;
 
 interface GameScreenProps {
   game: GameState;
@@ -32,10 +38,16 @@ interface GameScreenProps {
   onHome: () => void;
 }
 
-interface OverlayState {
+interface DragPieceState {
   index: number;
-  valid: boolean;
+  block: ShapeDefinition;
+  cellSize: number;
+  pitch: number;
+}
+
+interface OverlayState {
   cells: number[];
+  valid: boolean;
 }
 
 const createStyles = (theme: Palette) =>
@@ -108,21 +120,68 @@ export function GameScreen({
   const dragIndex = useRef<number | null>(null);
   const lastOverlayKey = useRef<string>('');
   const containerOrigin = useRef({ x: 0, y: 0 });
+  const boardLayoutRef = useRef<BoardLayout | null>(null);
+  const dragStartPosition = useRef({ x: 0, y: 0 });
+  const settleAnimation = useRef<Animated.CompositeAnimation | null>(null);
+  const pulseAnimating = useRef(false);
+  const measureFrame = useRef<number | null>(null);
   const pulse = useRef(new Animated.Value(1)).current;
   const position = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+  const pieceOpacity = useRef(new Animated.Value(1)).current;
 
-  const [boardLayout, setBoardLayout] = useState<BoardLayout | null>(null);
   const [boardFit, setBoardFit] = useState(0);
+  const [dragPiece, setDragPiece] = useState<DragPieceState | null>(null);
+  const dragPieceRef = useRef<DragPieceState | null>(null);
   const [overlay, setOverlay] = useState<OverlayState | null>(null);
 
   const resolvePlacement = usePlacementPreview(game.board);
 
-  const onBoardAreaLayout = useCallback((event: LayoutChangeEvent) => {
-    const { width, height } = event.nativeEvent.layout;
-    setBoardFit(Math.min(width, height, MAX_BOARD_SIZE));
+  const measureLayouts = useCallback((deferred: boolean) => {
+    const run = () => {
+      measureFrame.current = null;
+      containerRef.current?.measure((_x, _y, _w, _h, pageX, pageY) => {
+        containerOrigin.current = { x: pageX, y: pageY };
+      });
+      if (!pulseAnimating.current) {
+        boardRef.current?.measure((_x, _y, width, height, pageX, pageY) => {
+          if (width > 0 && height > 0) {
+            boardLayoutRef.current = { x: pageX, y: pageY, width, height };
+          }
+        });
+      }
+    };
+    if (measureFrame.current !== null) {
+      cancelAnimationFrame(measureFrame.current);
+      measureFrame.current = null;
+    }
+    if (deferred) {
+      measureFrame.current = requestAnimationFrame(run);
+    } else {
+      run();
+    }
   }, []);
 
+  useEffect(() => {
+    measureLayouts(true);
+    return () => {
+      if (measureFrame.current !== null) {
+        cancelAnimationFrame(measureFrame.current);
+        measureFrame.current = null;
+      }
+    };
+  }, [boardFit, measureLayouts]);
+
+  const onBoardAreaLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      const { width, height } = event.nativeEvent.layout;
+      setBoardFit(Math.min(width, height, MAX_BOARD_SIZE));
+      measureLayouts(true);
+    },
+    [measureLayouts],
+  );
+
   const animatePlacementPulse = useCallback(() => {
+    pulseAnimating.current = true;
     Animated.sequence([
       Animated.timing(pulse, {
         toValue: 1.03,
@@ -134,57 +193,107 @@ export function GameScreen({
         friction: 4,
         useNativeDriver: true,
       }),
-    ]).start();
-  }, [pulse]);
+    ]).start(() => {
+      pulseAnimating.current = false;
+      measureLayouts(true);
+    });
+  }, [pulse, measureLayouts]);
+
+  const startSettleAnimation = useCallback(
+    (target: { x: number; y: number }, snapped: boolean) => {
+      settleAnimation.current?.stop();
+      const duration = snapped ? SNAP_DURATION : RETURN_DURATION;
+      const animation = Animated.parallel([
+        Animated.timing(position, {
+          toValue: target,
+          duration,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(pieceOpacity, {
+          toValue: 0,
+          duration,
+          easing: Easing.in(Easing.quad),
+          useNativeDriver: true,
+        }),
+      ]);
+      settleAnimation.current = animation;
+      animation.start(({ finished }) => {
+        if (settleAnimation.current !== animation) {
+          return;
+        }
+        settleAnimation.current = null;
+        if (!finished) {
+          return;
+        }
+        dragPieceRef.current = null;
+        setDragPiece(null);
+        position.setValue({ x: 0, y: 0 });
+        pieceOpacity.setValue(1);
+      });
+    },
+    [position, pieceOpacity],
+  );
 
   const onDragStart = useCallback(
     (index: number, info: { pageX: number; pageY: number }) => {
+      settleAnimation.current?.stop();
+      settleAnimation.current = null;
+      pieceOpacity.setValue(1);
+      measureLayouts(false);
+
       dragIndex.current = index;
       lastOverlayKey.current = '';
-      containerRef.current?.measure((_x, _y, _w, _h, pageX, pageY) => {
-        containerOrigin.current = { x: pageX, y: pageY };
-        position.setValue({ x: info.pageX - pageX, y: info.pageY - pageY });
-      });
-      boardRef.current?.measure((_x, _y, width, height, pageX, pageY) => {
-        setBoardLayout({ x: pageX, y: pageY, width, height });
-      });
-      setOverlay({ index, valid: false, cells: [] });
+
+      const block = game.availableBlocks[index];
+      const geometry = boardLayoutRef.current
+        ? computeBoardGeometry(boardLayoutRef.current)
+        : null;
+      const pitch = geometry && geometry.pitch > 0 ? geometry.pitch : FLOAT_PITCH;
+      const cellSize = geometry && geometry.cellSize > 0 ? geometry.cellSize : FLOAT_CELL_SIZE;
+      const initial = {
+        x: info.pageX - containerOrigin.current.x,
+        y: info.pageY - containerOrigin.current.y,
+      };
+      dragStartPosition.current = initial;
+      position.setValue(initial);
+
+      const nextPiece: DragPieceState | null = block
+        ? { index, block, cellSize, pitch }
+        : null;
+      dragPieceRef.current = nextPiece;
+      setDragPiece(nextPiece);
+      setOverlay(null);
       selectBlock(index);
     },
-    [selectBlock, position],
+    [game.availableBlocks, measureLayouts, pieceOpacity, position, selectBlock],
   );
 
   const onDragMove = useCallback(
     (x: number, y: number) => {
       const index = dragIndex.current;
-      if (index === null) {
+      const piece = dragPieceRef.current;
+      if (index === null || !piece) {
         return;
       }
       const { x: originX, y: originY } = containerOrigin.current;
       position.setValue({ x: x - originX, y: y - originY });
-      const block = game.availableBlocks[index];
-      if (!block || !boardLayout) {
+
+      const layout = boardLayoutRef.current;
+      if (!layout) {
         return;
       }
-      const resolution = resolvePlacement(boardLayout, block, { x, y });
-      const key = `${resolution.origin.row}:${resolution.origin.column}:${resolution.valid ? 1 : 0}`;
+      const resolution = resolvePlacement(layout, piece.block, { x, y });
+      const key = `${index}:${resolution.origin.row}:${resolution.origin.column}:${resolution.overBoard ? 1 : 0}:${resolution.valid ? 1 : 0}`;
       if (key === lastOverlayKey.current) {
         return;
       }
       lastOverlayKey.current = key;
-      const inside =
-        x >= boardLayout.x &&
-        x <= boardLayout.x + boardLayout.width &&
-        y >= boardLayout.y &&
-        y <= boardLayout.y + boardLayout.height;
-      const cells = inside
-        ? targetCells(block, resolution.origin).map(
-            cell => cell.row * BOARD_SIZE + cell.column,
-          )
-        : [];
-      setOverlay({ index, valid: inside ? resolution.valid : false, cells });
+      setOverlay(
+        resolution.overBoard ? { cells: resolution.cells, valid: resolution.valid } : null,
+      );
     },
-    [game.availableBlocks, boardLayout, resolvePlacement, position],
+    [resolvePlacement, position],
   );
 
   const onDragEnd = useCallback(
@@ -192,31 +301,56 @@ export function GameScreen({
       const index = dragIndex.current;
       dragIndex.current = null;
       lastOverlayKey.current = '';
-      position.setValue({ x: 0, y: 0 });
-      if (index !== null) {
-        const block = game.availableBlocks[index];
-        if (block && boardLayout) {
-          const resolution = resolvePlacement(boardLayout, block, { x, y });
-          if (resolution.valid) {
-            const outcome = place(index, resolution.origin);
-            if (outcome.placed) {
-              animatePlacementPulse();
-              if (outcome.levelCompleted && outcome.levelCompleteInfo) {
-                onLevelComplete(outcome.levelCompleteInfo);
-              }
+      const piece = dragPieceRef.current;
+      const { x: originX, y: originY } = containerOrigin.current;
+      position.setValue({ x: x - originX, y: y - originY });
+      setOverlay(null);
+      selectBlock(null);
+
+      const layout = boardLayoutRef.current;
+      if (index !== null && piece && layout) {
+        const resolution = resolvePlacement(layout, piece.block, { x, y });
+        if (resolution.valid) {
+          const outcome = place(index, resolution.origin);
+          if (outcome.placed) {
+            const geometry = computeBoardGeometry(layout);
+            startSettleAnimation(
+              {
+                x:
+                  geometry.pageX +
+                  geometry.offset +
+                  resolution.origin.column * geometry.pitch -
+                  originX +
+                  (piece.block.width * geometry.pitch) / 2,
+                y:
+                  geometry.pageY +
+                  geometry.offset +
+                  resolution.origin.row * geometry.pitch -
+                  originY +
+                  (piece.block.height * geometry.pitch) / 2,
+              },
+              true,
+            );
+            animatePlacementPulse();
+            if (outcome.levelCompleted && outcome.levelCompleteInfo) {
+              onLevelComplete(outcome.levelCompleteInfo);
             }
+            return;
           }
         }
       }
-      setOverlay(null);
-      selectBlock(null);
+
+      if (piece) {
+        startSettleAnimation(dragStartPosition.current, false);
+      } else {
+        position.setValue({ x: 0, y: 0 });
+      }
     },
     [
-      game.availableBlocks,
-      boardLayout,
       resolvePlacement,
       place,
       selectBlock,
+      startSettleAnimation,
       animatePlacementPulse,
       onLevelComplete,
       position,
@@ -226,15 +360,14 @@ export function GameScreen({
   const onDragCancel = useCallback(() => {
     dragIndex.current = null;
     lastOverlayKey.current = '';
-    position.setValue({ x: 0, y: 0 });
     setOverlay(null);
     selectBlock(null);
-  }, [position, selectBlock]);
-
-  const activeBlock =
-    overlay && game.availableBlocks[overlay.index] !== undefined
-      ? game.availableBlocks[overlay.index]
-      : null;
+    if (dragPieceRef.current) {
+      startSettleAnimation(dragStartPosition.current, false);
+    } else {
+      position.setValue({ x: 0, y: 0 });
+    }
+  }, [selectBlock, startSettleAnimation, position]);
 
   const overlayCells = overlay && overlay.cells.length > 0 ? overlay.cells : undefined;
   const overlayValid = overlay ? overlay.valid : true;
@@ -246,13 +379,12 @@ export function GameScreen({
     onDragCancel,
   };
 
-  const floatingPieceStyle =
-    overlay && activeBlock
-      ? {
-          marginLeft: -(activeBlock.width * FLOAT_PITCH) / 2,
-          marginTop: -(activeBlock.height * FLOAT_PITCH) / 2,
-        }
-      : undefined;
+  const floatingPieceStyle = dragPiece
+    ? {
+        marginLeft: -(dragPiece.block.width * dragPiece.pitch) / 2,
+        marginTop: -(dragPiece.block.height * dragPiece.pitch) / 2,
+      }
+    : undefined;
 
   return (
     <View ref={containerRef} style={styles.container}>
@@ -295,21 +427,22 @@ export function GameScreen({
         <BannerAdSlot slot="game" />
       </View>
 
-      {overlay && activeBlock ? (
+      {dragPiece ? (
         <Animated.View
           pointerEvents="none"
           style={[
             styles.floatingPiece,
             {
               transform: [{ translateX: position.x }, { translateY: position.y }],
+              opacity: pieceOpacity,
             },
             floatingPieceStyle,
           ]}
         >
           <BlockPiece
-            definition={activeBlock}
-            cellSize={FLOAT_CELL_SIZE}
-            color={trayColor(overlay.index)}
+            definition={dragPiece.block}
+            cellSize={dragPiece.cellSize}
+            color={trayColor(dragPiece.index)}
           />
         </Animated.View>
       ) : null}

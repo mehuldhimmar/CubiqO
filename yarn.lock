@@ -2842,14 +2842,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@jridgewell/sourcemap-codec@npm:^1.4.14, @jridgewell/sourcemap-codec@npm:^1.5.0":
+"@jridgewell/sourcemap-codec@npm:^1.4.14, @jridgewell/sourcemap-codec@npm:^1.5.0, @jridgewell/sourcemap-codec@npm:^1.5.5":
   version: 1.6.0
   resolution: "@jridgewell/sourcemap-codec@npm:1.6.0"
   checksum: d49b0547385f352ae1955d47cc4c7bb3595000df69469b7382da05bda3277cb0b80ccf776b402306ffcd16424c194e117ca24a3d6ac7d3e796a2361c9a264608
   languageName: node
   linkType: hard
 
-"@jridgewell/trace-mapping@npm:^0.3.12, @jridgewell/trace-mapping@npm:^0.3.18, @jridgewell/trace-mapping@npm:^0.3.24, @jridgewell/trace-mapping@npm:^0.3.25, @jridgewell/trace-mapping@npm:^0.3.28":
+"@jridgewell/trace-mapping@npm:^0.3.12, @jridgewell/trace-mapping@npm:^0.3.18, @jridgewell/trace-mapping@npm:^0.3.24, @jridgewell/trace-mapping@npm:^0.3.25, @jridgewell/trace-mapping@npm:^0.3.28, @jridgewell/trace-mapping@npm:^0.3.31":
   version: 0.3.31
   resolution: "@jridgewell/trace-mapping@npm:0.3.31"
   dependencies:
@@ -4246,15 +4246,15 @@ __metadata:
     react-native: 0.87.1
     react-native-bootsplash: ^7.3.2
     react-native-device-info: ^15.0.2
-    react-native-gesture-handler: ^3.2.1
+    react-native-gesture-handler: ^3.5.2
     react-native-google-mobile-ads: ^16.0.1
     react-native-haptic-feedback: ^3.0.0
-    react-native-reanimated: ^4.6.0
+    react-native-reanimated: ^4.9.0
     react-native-safe-area-context: ^5.5.2
     react-native-sound: ^0.13.0
     react-native-vector-icons: ^10.2.0
     react-native-webview: ^14.0.1
-    react-native-worklets: ^0.12.1
+    react-native-worklets: ^0.15.0
     react-test-renderer: 19.2.3
     typescript: ^6.0.3
   languageName: unknown
@@ -9213,16 +9213,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-native-gesture-handler@npm:^3.2.1":
-  version: 3.2.1
-  resolution: "react-native-gesture-handler@npm:3.2.1"
+"react-native-gesture-handler@npm:^3.5.2":
+  version: 3.5.2
+  resolution: "react-native-gesture-handler@npm:3.5.2"
   dependencies:
     "@types/react-test-renderer": ^19.1.0
     invariant: ^2.2.4
   peerDependencies:
     react: "*"
     react-native: "*"
-  checksum: dfe544738471ca11322ac44815252d57ea5d71eabd4cc53dccadddc4d4ad5c017919363a3edcd965a8df8d6a20cf6490965be6881a85e328a4525ee6a7c46c04
+  checksum: 650d1e051213333a8914e21a34ef690336f58e9ebe0c4681ac5063b31097e83c9d79eb4b82d12ba4e85d72da3916793b36402bcc863c539a3012cdc6ddab4da0
   languageName: node
   linkType: hard
 
@@ -9264,17 +9264,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-native-reanimated@npm:^4.6.0":
-  version: 4.6.0
-  resolution: "react-native-reanimated@npm:4.6.0"
+"react-native-reanimated@npm:^4.9.0":
+  version: 4.9.0
+  resolution: "react-native-reanimated@npm:4.9.0"
   dependencies:
     react-native-is-edge-to-edge: ^1.3.1
     semver: ^7.7.3
   peerDependencies:
     react: "*"
-    react-native: 0.83 - 0.87
-    react-native-worklets: 0.12.x
-  checksum: f7910c8cb74c1fe6a4b8b51c18afdf5e6088e9e39ee29a26f6125d917453a269be5417663234c8d288cb1d602c4a98ada8a3f82abb45506ee8cf896cebe3dd32
+    react-native: 0.87 - 0.89
+    react-native-worklets: 0.15.x
+  checksum: c1aa655096af8a437c287b5e3037c77c93aff177f1ff2e6d0fdac385b195816f86ee36ae58101a237a597528d0c85b3548148fc9b02c8d5b3cf3ecef0f801ebf
   languageName: node
   linkType: hard
 
@@ -9326,9 +9326,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-native-worklets@npm:^0.12.1":
-  version: 0.12.1
-  resolution: "react-native-worklets@npm:0.12.1"
+"react-native-worklets@npm:^0.15.0":
+  version: 0.15.0
+  resolution: "react-native-worklets@npm:0.15.0"
   dependencies:
     "@babel/generator": ^7.27.1
     "@babel/plugin-transform-arrow-functions": ^7.27.1
@@ -9342,14 +9342,22 @@ __metadata:
     "@babel/preset-typescript": ^7.28.5
     "@babel/traverse": ^7.27.1
     "@babel/types": ^7.27.1
+    "@jridgewell/sourcemap-codec": ^1.5.5
+    "@jridgewell/trace-mapping": ^0.3.31
     convert-source-map: ^2.0.0
     semver: ^7.7.4
+    whatwg-fetch: ^3.6.20
   peerDependencies:
     "@babel/core": "*"
     "@react-native/metro-config": "*"
+    metro: ">=0.87.4"
+    metro-runtime: "*"
     react: "*"
-    react-native: 0.83 - 0.87
-  checksum: 0bd4daf5337f13870eb40efbce4fa23981428de267f03d04a382aed1fb9376da4731371a61bc9727f4a9e72ffa865e797f6930daba5c402e7380e443b5d2ba00
+    react-native: 0.87 - 0.89
+  peerDependenciesMeta:
+    metro-runtime:
+      optional: true
+  checksum: 3b302b26cc081160fc59789974d49ee942eea032c77af3df2bfcff68524d1f0dae1af2b76bcb902dc06b7d40d4d4f1c41a0e8ea21c9619c9f7a0df4a6c9d6650
   languageName: node
   linkType: hard
 
@@ -10792,7 +10800,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"whatwg-fetch@npm:^3.0.0":
+"whatwg-fetch@npm:^3.0.0, whatwg-fetch@npm:^3.6.20":
   version: 3.6.20
   resolution: "whatwg-fetch@npm:3.6.20"
   checksum: c58851ea2c4efe5c2235f13450f426824cf0253c1d45da28f45900290ae602a20aff2ab43346f16ec58917d5562e159cd691efa368354b2e82918c2146a519c5

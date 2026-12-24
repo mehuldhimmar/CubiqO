@@ -1,8 +1,9 @@
 /**
- * Milestone levels: 5, then every 10 (10, 20, 30, 40, 50, …, 1000).
+ * Milestone levels: 5, then every 10 (10, 20, 30, 40, 50, …, MAX_LEVEL).
  * A "pre-milestone" level is the level immediately before a milestone
  * (4, 9, 19, 29, …) — used to surface the difficulty-warning teaser.
  */
+import { MAX_LEVEL } from './levels';
 
 export interface MilestoneData {
   level: number;
@@ -115,11 +116,11 @@ export function getMilestoneData(level: number): MilestoneData {
       badge: '🌟',
     };
   }
-  if (level === 1000) {
+  if (level === MAX_LEVEL) {
     return {
       level,
       chapter: 'Grid Master',
-      flavour: 'All 1000 levels conquered. The grid bows to you.',
+      flavour: 'Every level conquered. The grid bows to you.',
       color,
       badge: '👑',
     };

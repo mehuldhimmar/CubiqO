@@ -321,7 +321,7 @@ export function LevelCompleteScreen({
       <Animated.View style={[styles.titleBlock, titleStyle]}>
         <Text style={styles.eyebrow}>Congratulations</Text>
         <Text style={styles.title}>Level {info.completedLevel}{'\n'}Complete!</Text>
-        <Text style={styles.subtitle}>On your way through all 1000 levels</Text>
+        <Text style={styles.subtitle}>Every level brings a new challenge</Text>
       </Animated.View>
 
       {/* ── CHIP ── */}
