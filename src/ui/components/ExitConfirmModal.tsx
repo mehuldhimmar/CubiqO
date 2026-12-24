@@ -1,4 +1,5 @@
-import { BackHandler, Modal, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import MaterialIcon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme, radius, spacing, typography } from '../theme';
 
 interface ExitConfirmModalProps {
@@ -24,44 +25,59 @@ export function ExitConfirmModal({ visible, onCancel }: ExitConfirmModalProps) {
 
         {/* Sheet */}
         <View style={[styles.sheet, { backgroundColor: theme.surface, borderColor: theme.line }]}>
-
-          {/* Icon */}
-          <View style={[styles.iconRing, { backgroundColor: theme.danger + '22', borderColor: theme.danger + '44' }]}>
-            <Text style={styles.iconEmoji}>🚪</Text>
-          </View>
-
-          {/* Title */}
-          <Text style={[styles.title, { color: theme.danger }]}>Exit Game?</Text>
-
-          {/* Body */}
-          <Text style={[styles.body, { color: theme.textSecondary }]}>
-            Your progress is saved. You can continue anytime.
-          </Text>
-
-          {/* Divider */}
-          <View style={[styles.divider, { backgroundColor: theme.line }]} />
-
-          {/* Buttons */}
-          <View style={styles.actions}>
+          <ScrollView
+            contentContainerStyle={styles.sheetContent}
+            showsVerticalScrollIndicator={false}
+            bounces={false}
+          >
+            {/* Icon */}
             <View
-              accessibilityRole="button"
-              accessibilityLabel="Exit the app"
-              onTouchEnd={() => BackHandler.exitApp()}
-              style={[styles.button, styles.buttonExit, { backgroundColor: theme.danger }]}
+              style={[
+                styles.iconRing,
+                { backgroundColor: theme.danger + '1F', borderColor: theme.danger + '55' },
+              ]}
             >
-              <Text style={[styles.buttonText, styles.buttonTextExit]}>Exit</Text>
+              <MaterialIcon name="logout-variant" size={28} color={theme.danger} />
             </View>
 
-            <View
-              accessibilityRole="button"
-              accessibilityLabel="Stay in the app"
-              onTouchEnd={onCancel}
-              style={[styles.button, styles.buttonCancel, { backgroundColor: theme.surface, borderColor: theme.line }]}
-            >
-              <Text style={[styles.buttonText, { color: theme.textPrimary }]}>Stay</Text>
-            </View>
-          </View>
+            {/* Title */}
+            <Text style={[styles.title, { color: theme.danger }]}>Exit Game?</Text>
 
+            {/* Body */}
+            <Text style={[styles.body, { color: theme.textSecondary }]}>
+              Your progress is saved. You can continue anytime.
+            </Text>
+
+            {/* Divider */}
+            <View style={[styles.divider, { backgroundColor: theme.line }]} />
+
+            {/* Buttons */}
+            <View style={styles.actions}>
+              <TouchableOpacity
+                activeOpacity={0.82}
+                accessibilityRole="button"
+                accessibilityLabel="Stay in the app"
+                onPress={onCancel}
+                style={[
+                  styles.button,
+                  styles.buttonCancel,
+                  { backgroundColor: theme.surfaceAlt, borderColor: theme.line },
+                ]}
+              >
+                <Text style={[styles.buttonText, { color: theme.textPrimary }]}>Stay</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                activeOpacity={0.82}
+                accessibilityRole="button"
+                accessibilityLabel="Exit the app"
+                onPress={() => BackHandler.exitApp()}
+                style={[styles.button, { backgroundColor: theme.danger }]}
+              >
+                <Text style={[styles.buttonText, styles.buttonTextExit]}>Exit</Text>
+              </TouchableOpacity>
+            </View>
+          </ScrollView>
         </View>
       </View>
     </Modal>
@@ -74,7 +90,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.65)',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: spacing.lg,
+    padding: spacing.lg,
+    overflow: 'hidden',
   },
   glowTop: {
     position: 'absolute',
@@ -97,28 +114,30 @@ const styles = StyleSheet.create({
   sheet: {
     width: '100%',
     maxWidth: 340,
+    maxHeight: '90%',
     borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.xl,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  sheetContent: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
     paddingBottom: spacing.lg,
     alignItems: 'center',
     gap: spacing.sm,
   },
   iconRing: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    borderWidth: 1,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.xs,
   },
-  iconEmoji: {
-    fontSize: 28,
-  },
   title: {
     ...typography.screenTitle,
+    fontSize: 24,
     textAlign: 'center',
   },
   body: {
@@ -130,25 +149,26 @@ const styles = StyleSheet.create({
   divider: {
     alignSelf: 'stretch',
     height: StyleSheet.hairlineWidth,
-    marginVertical: spacing.sm,
+    marginVertical: spacing.xs,
   },
   actions: {
+    flexDirection: 'row',
     alignSelf: 'stretch',
     gap: spacing.sm,
   },
   button: {
+    flex: 1,
     borderRadius: radius.md,
-    paddingVertical: spacing.md,
+    paddingVertical: 13,
     alignItems: 'center',
-  },
-  buttonExit: {
-    // backgroundColor set inline via theme.danger
+    justifyContent: 'center',
   },
   buttonCancel: {
     borderWidth: 1,
   },
   buttonText: {
     ...typography.button,
+    fontSize: 16,
   },
   buttonTextExit: {
     color: '#fff',

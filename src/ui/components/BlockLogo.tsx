@@ -46,6 +46,8 @@ export function BlockLogo({ word = 'CubiqO', blockSize = 52, gap = 8, animated =
           borderRadius: blockSize * 0.26,
           marginHorizontal: gap / 2,
           backgroundColor,
+          alignItems: 'center' as const,
+          justifyContent: 'center' as const,
         };
         return (
           <Animated.View
@@ -82,7 +84,6 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontWeight: '800',
     textAlign: 'center',
-    textAlignVertical: 'center',
-    flex: 1,
+    includeFontPadding: false,
   },
 });

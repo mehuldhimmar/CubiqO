@@ -73,22 +73,56 @@ function App() {
   }, [isOffline]);
 
   return (
-    <ThemeProvider theme={settings.theme}>
-      {isOffline ? (
-        <NoInternetScreen
-          onRetry={() => {
-            NetInfo.refresh().catch(() => {});
-          }}
+    <SafeAreaProvider>
+      <ThemeProvider theme={settings.theme}>
+        <AppRoot
+          settings={settings}
+          updateSettings={updateSettings}
+          isOffline={isOffline}
+          updateCheckDone={updateCheckDone}
+          updateCheck={updateCheck}
         />
-      ) : updateCheckDone && updateCheck?.needsUpdate ? (
-        <ForceUpdateScreen
-          latestVersionName={updateCheck.latestVersionName}
-          storeUrl={getStoreUrl()}
-        />
-      ) : (
-        <AppNavigator settings={settings} updateSettings={updateSettings} />
-      )}
-    </ThemeProvider>
+      </ThemeProvider>
+    </SafeAreaProvider>
+  );
+}
+
+function AppRoot({
+  settings,
+  updateSettings,
+  isOffline,
+  updateCheckDone,
+  updateCheck,
+}: {
+  settings: ReturnType<typeof useSettings>['settings'];
+  updateSettings: (patch: Partial<AppSettings>) => void;
+  isOffline: boolean;
+  updateCheckDone: boolean;
+  updateCheck: UpdateCheckResult | null;
+}) {
+  const theme = useTheme();
+  return (
+    <>
+      <StatusBar
+        barStyle={settings.theme === 'dark' ? 'light-content' : 'dark-content'}
+      />
+      <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
+        {isOffline ? (
+          <NoInternetScreen
+            onRetry={() => {
+              NetInfo.refresh().catch(() => {});
+            }}
+          />
+        ) : updateCheckDone && updateCheck?.needsUpdate ? (
+          <ForceUpdateScreen
+            latestVersionName={updateCheck.latestVersionName}
+            storeUrl={getStoreUrl()}
+          />
+        ) : (
+          <AppNavigator settings={settings} updateSettings={updateSettings} />
+        )}
+      </SafeAreaView>
+    </>
   );
 }
 
@@ -190,12 +224,8 @@ function AppNavigator({
   }, [game]);
 
   return (
-    <SafeAreaProvider>
-      <StatusBar
-        barStyle={settings.theme === 'dark' ? 'light-content' : 'dark-content'}
-      />
-      <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
-        {screen === 'loading' ? (
+    <View style={[styles.safeArea, { backgroundColor: theme.background }]}>
+      {screen === 'loading' ? (
           <SplashScreen
             ready={ready}
             onComplete={() => {
@@ -292,8 +322,7 @@ function AppNavigator({
           visible={showExitModal}
           onCancel={() => setShowExitModal(false)}
         />
-      </SafeAreaView>
-    </SafeAreaProvider>
+    </View>
   );
 }
 

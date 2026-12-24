@@ -55,14 +55,16 @@ const createStyles = (theme: Palette) =>
       paddingHorizontal: spacing.md,
       paddingTop: spacing.xs,
       paddingBottom: spacing.xs,
+      overflow: 'hidden',
     },
     content: {
       flex: 1,
+      minHeight: 0,
     },
     boardArea: {
       width: '100%',
       flex: 1,
-      minHeight: 180,
+      minHeight: 120,
       alignItems: 'center',
       justifyContent: 'center',
       marginVertical: spacing.xs,

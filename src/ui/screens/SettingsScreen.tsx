@@ -1,11 +1,30 @@
-import { Linking, Platform, ScrollView, Share, StyleSheet, Switch, Text, View } from 'react-native';
+import {
+  Linking,
+  Platform,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Switch,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import MaterialIcon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { getVersion } from 'react-native-device-info';
 import type { AppSettings, ThemePreference } from '../../engine';
 import { useTheme, type Palette, radius, spacing, typography } from '../theme';
 import type { WebViewPage } from './WebViewScreen';
 
 const APP_STORE_URL = 'itms-apps://itunes.apple.com/app/id0000000000';
 const PLAY_STORE_URL = 'market://details?id=com.cubiqo';
+
+function getAppVersion(): string {
+  try {
+    return getVersion() || '2.0';
+  } catch {
+    return '2.0';
+  }
+}
 
 interface SettingsScreenProps {
   settings: AppSettings;
@@ -30,19 +49,22 @@ function IconAction({
   palette: Palette;
 }) {
   return (
-    <View
+    <TouchableOpacity
+      activeOpacity={0.72}
       accessibilityRole="button"
-      onTouchEnd={onPress}
+      onPress={onPress}
       style={[styles.row, styles.rowTouchable]}
     >
       <View style={styles.rowLeft}>
         <View style={[styles.iconBadge, { backgroundColor: color + '22' }]}>
           <MaterialIcon name={icon} size={20} color={color} />
         </View>
-        <Text style={[styles.label, { color: palette.textPrimary }]}>{label}</Text>
+        <Text style={[styles.label, { color: palette.textPrimary }]} numberOfLines={1}>
+          {label}
+        </Text>
       </View>
       <MaterialIcon name="chevron-right" size={22} color={palette.textSecondary} />
-    </View>
+    </TouchableOpacity>
   );
 }
 
@@ -69,7 +91,9 @@ function ToggleRow({
         <View style={[styles.iconBadge, { backgroundColor: color + '22' }]}>
           <MaterialIcon name={icon} size={20} color={color} />
         </View>
-        <Text style={[styles.label, { color: palette.textPrimary }]}>{label}</Text>
+        <Text style={[styles.label, { color: palette.textPrimary }]} numberOfLines={1}>
+          {label}
+        </Text>
       </View>
       <Switch
         value={value}
@@ -97,7 +121,7 @@ function Card({
   palette: Palette;
 }) {
   return (
-    <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.surfaceAlt }]}>
+    <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.line }]}>
       {children}
     </View>
   );
@@ -120,34 +144,40 @@ function ThemeOption({
 }) {
   const selected = value === current;
   return (
-    <View
+    <TouchableOpacity
+      activeOpacity={0.8}
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      onTouchEnd={() => onSelect(value)}
+      onPress={() => onSelect(value)}
       style={[
         styles.themeOption,
-        selected ? styles.themeOptionSelected : styles.themeOptionUnselected,
+        selected
+          ? { backgroundColor: palette.accent, borderColor: palette.accent }
+          : { backgroundColor: palette.surfaceAlt, borderColor: palette.line },
       ]}
     >
       <MaterialIcon
         name={value === 'dark' ? 'weather-night' : 'weather-sunny'}
         size={18}
-        color={selected ? '#1A1400' : palette.textSecondary}
+        color={selected ? palette.accentDark : palette.textSecondary}
       />
       <Text
-        style={[styles.themeOptionLabel, selected ? styles.themeOptionLabelSelected : undefined]}
+        style={[
+          styles.themeOptionLabel,
+          { color: selected ? palette.accentDark : palette.textPrimary },
+        ]}
       >
         {label}
       </Text>
-    </View>
+    </TouchableOpacity>
   );
 }
 
 // ── Main screen ────────────────────────────────────────────────────────────
 
 export function SettingsScreen({ settings, updateSettings, onBack, onOpenWebView }: SettingsScreenProps) {
-  const theme = useTheme();
-  const palette = theme;
+  const palette = useTheme();
+  const appVersion = getAppVersion();
 
   const shareApp = () => {
     Share.share({
@@ -163,122 +193,131 @@ export function SettingsScreen({ settings, updateSettings, onBack, onOpenWebView
 
   return (
     <View style={[styles.container, { backgroundColor: palette.background }]}>
-      <View style={styles.glowTop} pointerEvents="none" />
-      <View style={styles.glowBottom} pointerEvents="none" />
+      <View style={[styles.glowTop, { backgroundColor: palette.accent }]} pointerEvents="none" />
+      <View style={[styles.glowBottom, { backgroundColor: palette.success }]} pointerEvents="none" />
 
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Header */}
-        <View style={styles.header}>
-          <View
-            accessibilityRole="button"
-            onTouchEnd={onBack}
-            style={[styles.iconButton, { backgroundColor: palette.surface, borderColor: palette.surfaceAlt }]}
-          >
-            <MaterialIcon name="arrow-left" size={22} color={palette.textPrimary} />
+        <View style={styles.inner}>
+          {/* Header */}
+          <View style={styles.header}>
+            <TouchableOpacity
+              activeOpacity={0.75}
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+              onPress={onBack}
+              style={[
+                styles.iconButton,
+                { backgroundColor: palette.surface, borderColor: palette.line },
+              ]}
+            >
+              <MaterialIcon name="arrow-left" size={22} color={palette.textPrimary} />
+            </TouchableOpacity>
+            <Text style={[styles.title, { color: palette.textPrimary }]} numberOfLines={1}>
+              Settings
+            </Text>
+            <View style={styles.iconButtonPlaceholder} />
           </View>
-          <Text style={[styles.title, { color: palette.textPrimary }]}>Settings</Text>
-          <View style={styles.iconButtonPlaceholder} />
-        </View>
 
-        {/* Preferences */}
-        <SectionHeader title="Preferences" palette={palette} />
-        <Card palette={palette}>
-          <ToggleRow
-            icon="volume-high"
-            label="Sound Effects"
-            value={settings.soundEnabled}
-            color={palette.accent}
-            onChange={v => updateSettings({ soundEnabled: v })}
-            palette={palette}
-          />
-          <View style={[styles.divider, { backgroundColor: palette.line }]} />
-          <ToggleRow
-            icon="vibrate"
-            label="Haptic Feedback"
-            value={settings.hapticsEnabled}
-            color={palette.success}
-            onChange={v => updateSettings({ hapticsEnabled: v })}
-            palette={palette}
-          />
-        </Card>
+          {/* Preferences */}
+          <SectionHeader title="Preferences" palette={palette} />
+          <Card palette={palette}>
+            <ToggleRow
+              icon="volume-high"
+              label="Sound Effects"
+              value={settings.soundEnabled}
+              color={palette.accent}
+              onChange={v => updateSettings({ soundEnabled: v })}
+              palette={palette}
+            />
+            <View style={[styles.divider, { backgroundColor: palette.line }]} />
+            <ToggleRow
+              icon="vibrate"
+              label="Haptic Feedback"
+              value={settings.hapticsEnabled}
+              color={palette.success}
+              onChange={v => updateSettings({ hapticsEnabled: v })}
+              palette={palette}
+            />
+          </Card>
 
-        {/* Theme */}
-        <SectionHeader title="Appearance" palette={palette} />
-        <Card palette={palette}>
-          <View style={styles.themeRow}>
-            <View style={styles.rowLeft}>
-              <View style={styles.themeBadge}>
-                <MaterialIcon name="palette" size={20} color="#B388FF" />
+          {/* Theme */}
+          <SectionHeader title="Appearance" palette={palette} />
+          <Card palette={palette}>
+            <View style={styles.themeRow}>
+              <View style={styles.rowLeft}>
+                <View style={styles.themeBadge}>
+                  <MaterialIcon name="palette" size={20} color="#B388FF" />
+                </View>
+                <Text style={[styles.label, { color: palette.textPrimary }]}>Theme</Text>
               </View>
-              <Text style={[styles.label, { color: palette.textPrimary }]}>Theme</Text>
             </View>
-          </View>
-          <View style={styles.themeOptions}>
-            <ThemeOption
-              label="Dark"
-              value="dark"
-              current={settings.theme}
-              onSelect={v => updateSettings({ theme: v })}
+            <View style={styles.themeOptions}>
+              <ThemeOption
+                label="Dark"
+                value="dark"
+                current={settings.theme}
+                onSelect={v => updateSettings({ theme: v })}
+                palette={palette}
+              />
+              <ThemeOption
+                label="Light"
+                value="light"
+                current={settings.theme}
+                onSelect={v => updateSettings({ theme: v })}
+                palette={palette}
+              />
+            </View>
+          </Card>
+
+          {/* Share & Rate */}
+          <SectionHeader title="Support" palette={palette} />
+          <Card palette={palette}>
+            <IconAction
+              icon="share-variant"
+              label="Share with Friends"
+              color={palette.success}
+              onPress={shareApp}
               palette={palette}
             />
-            <ThemeOption
-              label="Light"
-              value="light"
-              current={settings.theme}
-              onSelect={v => updateSettings({ theme: v })}
+            <View style={[styles.divider, { backgroundColor: palette.line }]} />
+            <IconAction
+              icon="star"
+              label="Rate Us"
+              color="#FFC94D"
+              onPress={rateUs}
               palette={palette}
             />
-          </View>
-        </Card>
+          </Card>
 
-        {/* Share & Rate */}
-        <SectionHeader title="Support" palette={palette} />
-        <Card palette={palette}>
-          <IconAction
-            icon="share-variant"
-            label="Share with Friends"
-            color={palette.success}
-            onPress={shareApp}
-            palette={palette}
-          />
-          <View style={[styles.divider, { backgroundColor: palette.line }]} />
-          <IconAction
-            icon="star"
-            label="Rate Us"
-            color="#FFC94D"
-            onPress={rateUs}
-            palette={palette}
-          />
-        </Card>
+          {/* Legal */}
+          <SectionHeader title="Legal" palette={palette} />
+          <Card palette={palette}>
+            <IconAction
+              icon="shield-lock"
+              label="Privacy Policy"
+              color={palette.textSecondary}
+              onPress={() => onOpenWebView('privacy')}
+              palette={palette}
+            />
+            <View style={[styles.divider, { backgroundColor: palette.line }]} />
+            <IconAction
+              icon="file-document"
+              label="Terms & Conditions"
+              color={palette.textSecondary}
+              onPress={() => onOpenWebView('terms')}
+              palette={palette}
+            />
+          </Card>
 
-        {/* Legal */}
-        <SectionHeader title="Legal" palette={palette} />
-        <Card palette={palette}>
-          <IconAction
-            icon="shield-lock"
-            label="Privacy Policy"
-            color={palette.textSecondary}
-            onPress={() => onOpenWebView('privacy')}
-            palette={palette}
-          />
-          <View style={[styles.divider, { backgroundColor: palette.line }]} />
-          <IconAction
-            icon="file-document"
-            label="Terms &amp; Conditions"
-            color={palette.textSecondary}
-            onPress={() => onOpenWebView('terms')}
-            palette={palette}
-          />
-        </Card>
-
-        {/* Footer */}
-        <Text style={[styles.version, { color: palette.textSecondary }]}>
-          CubiqO v0.1.0
-        </Text>
+          {/* Footer */}
+          <Text style={[styles.version, { color: palette.textSecondary }]}>
+            CubiqO v{appVersion}
+          </Text>
+        </View>
       </ScrollView>
     </View>
   );
@@ -289,13 +328,21 @@ export function SettingsScreen({ settings, updateSettings, onBack, onOpenWebView
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    overflow: 'hidden',
   },
   scroll: {
     flex: 1,
   },
   scrollContent: {
-    padding: spacing.lg,
-    paddingBottom: spacing.xl * 2,
+    flexGrow: 1,
+    alignItems: 'center',
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xl,
+  },
+  inner: {
+    width: '100%',
+    maxWidth: 520,
   },
   glowTop: {
     position: 'absolute',
@@ -304,7 +351,6 @@ const styles = StyleSheet.create({
     width: 260,
     height: 260,
     borderRadius: 130,
-    backgroundColor: '#FFB020',
     opacity: 0.07,
   },
   glowBottom: {
@@ -314,14 +360,14 @@ const styles = StyleSheet.create({
     width: 260,
     height: 260,
     borderRadius: 130,
-    backgroundColor: '#57D9A3',
     opacity: 0.06,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
+    gap: spacing.sm,
   },
   iconButton: {
     width: 44,
@@ -330,17 +376,22 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   iconButtonPlaceholder: {
     width: 44,
     height: 44,
+    flexShrink: 0,
   },
   title: {
     ...typography.screenTitle,
+    flex: 1,
+    textAlign: 'center',
+    fontSize: 24,
   },
   sectionTitle: {
     ...typography.microLabel,
-    marginTop: spacing.xl,
+    marginTop: spacing.lg,
     marginBottom: spacing.sm,
     marginLeft: spacing.xs,
   },
@@ -356,6 +407,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: spacing.sm + 2,
     paddingHorizontal: spacing.xs,
+    gap: spacing.sm,
   },
   rowTouchable: {
     marginHorizontal: -spacing.xs,
@@ -364,6 +416,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
+    flex: 1,
+    minWidth: 0,
   },
   iconBadge: {
     width: 36,
@@ -371,6 +425,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   themeBadge: {
     width: 36,
@@ -379,9 +434,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(179, 136, 255, 0.16)',
+    flexShrink: 0,
   },
   label: {
     ...typography.body,
+    flexShrink: 1,
   },
   divider: {
     height: StyleSheet.hairlineWidth,
@@ -411,20 +468,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1.5,
   },
-  themeOptionSelected: {
-    backgroundColor: '#FFB020',
-    borderColor: '#FFB020',
-  },
-  themeOptionUnselected: {
-    backgroundColor: 'rgba(148, 163, 184, 0.16)',
-    borderColor: 'rgba(148, 163, 184, 0.28)',
-  },
   themeOptionLabel: {
     ...typography.body,
     fontWeight: '700',
-  },
-  themeOptionLabelSelected: {
-    color: '#1A1400',
   },
   version: {
     ...typography.microLabel,

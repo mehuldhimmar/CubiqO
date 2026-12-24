@@ -1,17 +1,19 @@
 import { useEffect, useMemo, useRef } from 'react';
 import {
   Animated,
-  Dimensions,
   Easing,
+  ScrollView,
   StyleSheet,
   Text,
+  TouchableOpacity,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import type { MilestoneData } from '../../engine/milestones';
 import { useTheme, type Palette, radius, spacing, typography } from '../theme';
 import { Confetti } from '../components/Confetti';
 
-const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
+const ACCENT_INK = '#121521';
 
 interface MilestoneScreenProps {
   data: MilestoneData;
@@ -40,29 +42,48 @@ function fadeSlideUp(
 
 // ─── styles ─────────────────────────────────────────────────────────────────
 
-const createStyles = (theme: Palette, accentColor: string) =>
-  StyleSheet.create({
+const createStyles = (
+  theme: Palette,
+  accentColor: string,
+  screenW: number,
+  screenH: number,
+  compact: boolean,
+) => {
+  const ringOuterSize = Math.max(104, Math.min(168, Math.round(screenH * 0.2)));
+  const ringInnerSize = Math.round(ringOuterSize * 0.77);
+  const badgeSize = Math.max(36, Math.min(54, Math.round(ringOuterSize * 0.34)));
+  const centerBlobSize = Math.min(screenW * 1.15, 560);
+
+  return StyleSheet.create({
     root: {
       flex: 1,
       backgroundColor: theme.background,
-      alignItems: 'center',
-      justifyContent: 'space-evenly',
-      paddingHorizontal: spacing.lg,
-      paddingTop: SCREEN_H * 0.03,
-      paddingBottom: SCREEN_H * 0.03,
       overflow: 'hidden',
+    },
+    scrollContent: {
+      flexGrow: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: compact ? spacing.md : spacing.lg,
+      paddingVertical: compact ? spacing.md : spacing.lg,
+    },
+    inner: {
+      width: '100%',
+      maxWidth: 420,
+      alignItems: 'center',
+      gap: compact ? spacing.md : spacing.lg,
     },
 
     // ── radial burst blobs ──
     blobCenter: {
       position: 'absolute',
-      width: SCREEN_W * 1.2,
-      height: SCREEN_W * 1.2,
-      borderRadius: (SCREEN_W * 1.2) / 2,
+      width: centerBlobSize,
+      height: centerBlobSize,
+      borderRadius: centerBlobSize / 2,
       backgroundColor: accentColor,
       opacity: 0.07,
-      top: SCREEN_H * 0.5 - (SCREEN_W * 1.2) / 2,
-      left: -(SCREEN_W * 0.1),
+      top: screenH * 0.5 - centerBlobSize / 2,
+      left: screenW * 0.5 - centerBlobSize / 2,
     },
     blobTopLeft: {
       position: 'absolute',
@@ -79,28 +100,30 @@ const createStyles = (theme: Palette, accentColor: string) =>
 
     // ── ring ──
     ringScene: {
+      width: ringOuterSize,
+      height: ringOuterSize,
       alignItems: 'center',
       justifyContent: 'center',
     },
     ringOuter: {
       position: 'absolute',
-      width: Math.round(SCREEN_H * 0.2),
-      height: Math.round(SCREEN_H * 0.2),
-      borderRadius: Math.round(SCREEN_H * 0.1),
+      width: ringOuterSize,
+      height: ringOuterSize,
+      borderRadius: ringOuterSize / 2,
       borderWidth: 2,
       borderColor: accentColor,
     },
     ringInner: {
       position: 'absolute',
-      width: Math.round(SCREEN_H * 0.155),
-      height: Math.round(SCREEN_H * 0.155),
-      borderRadius: Math.round(SCREEN_H * 0.0775),
+      width: ringInnerSize,
+      height: ringInnerSize,
+      borderRadius: ringInnerSize / 2,
       backgroundColor: accentColor,
-      opacity: 0.12,
+      opacity: 0.14,
     },
     badge: {
-      fontSize: Math.round(SCREEN_H * 0.065),
-      lineHeight: Math.round(SCREEN_H * 0.085),
+      fontSize: badgeSize,
+      lineHeight: Math.round(badgeSize * 1.3),
       textAlign: 'center',
     },
 
@@ -116,14 +139,17 @@ const createStyles = (theme: Palette, accentColor: string) =>
       flex: 1,
       height: 1,
       backgroundColor: accentColor,
-      opacity: 0.3,
+      opacity: 0.35,
     },
     dividerDot: {
       width: 6, height: 6, borderRadius: 3,
-      backgroundColor: accentColor, opacity: 0.7,
+      backgroundColor: accentColor, opacity: 0.8,
     },
 
     // ── level chip ──
+    chapterBlock: {
+      alignItems: 'center',
+    },
     chapterLabel: {
       color: accentColor,
       ...typography.label,
@@ -139,7 +165,7 @@ const createStyles = (theme: Palette, accentColor: string) =>
       alignSelf: 'center',
     },
     levelBadgeText: {
-      color: theme.background,
+      color: ACCENT_INK,
       ...typography.badge,
       letterSpacing: 1,
     },
@@ -148,10 +174,11 @@ const createStyles = (theme: Palette, accentColor: string) =>
     textBlock: {
       alignItems: 'center',
       gap: 6,
+      paddingHorizontal: spacing.xs,
     },
     headline: {
       color: theme.textPrimary,
-      fontSize: 32,
+      fontSize: compact ? 26 : 32,
       fontWeight: '900',
       letterSpacing: 0.5,
       textAlign: 'center',
@@ -159,45 +186,21 @@ const createStyles = (theme: Palette, accentColor: string) =>
     flavour: {
       color: theme.textSecondary,
       ...typography.body,
+      fontSize: compact ? 14 : 15,
       textAlign: 'center',
-      lineHeight: 22,
+      lineHeight: compact ? 20 : 22,
       maxWidth: 300,
-    },
-
-    // ── stat row ──
-    statRow: {
-      flexDirection: 'row',
-      gap: spacing.md,
-    },
-    statPill: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      backgroundColor: theme.surfaceAlt,
-      borderRadius: radius.pill,
-      paddingHorizontal: spacing.md,
-      paddingVertical: 6,
-      gap: 6,
-    },
-    statDot: {
-      width: 7, height: 7, borderRadius: 4,
-      backgroundColor: accentColor,
-    },
-    statText: {
-      color: theme.textSecondary,
-      ...typography.microLabel,
-    },
-    statValue: {
-      color: theme.textPrimary,
-      ...typography.badge,
     },
 
     // ── actions ──
     actions: {
-      width: '100%', maxWidth: 400, gap: 8,
+      width: '100%',
+      gap: compact ? 8 : 10,
+      marginTop: compact ? 0 : spacing.xs,
     },
     button: {
       borderRadius: radius.md,
-      paddingVertical: 14,
+      paddingVertical: compact ? 12 : 14,
       alignItems: 'center',
       borderWidth: 1,
     },
@@ -210,20 +213,28 @@ const createStyles = (theme: Palette, accentColor: string) =>
       borderColor: theme.line,
     },
     buttonTextPrimary: {
-      color: theme.background,
+      color: ACCENT_INK,
       ...typography.button,
+      fontSize: compact ? 15 : 17,
     },
     buttonTextSecondary: {
       color: theme.textPrimary,
       ...typography.button,
+      fontSize: compact ? 15 : 17,
     },
   });
+};
 
 // ─── component ──────────────────────────────────────────────────────────────
 
 export function MilestoneScreen({ data, onContinue, onHome }: MilestoneScreenProps) {
   const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme, data.color), [theme, data.color]);
+  const { width, height } = useWindowDimensions();
+  const compact = height < 680 || width < 360;
+  const styles = useMemo(
+    () => createStyles(theme, data.color, width, height, compact),
+    [theme, data.color, width, height, compact],
+  );
 
   // animation values
   const ringScale   = useRef(new Animated.Value(0)).current;
@@ -235,18 +246,15 @@ export function MilestoneScreen({ data, onContinue, onHome }: MilestoneScreenPro
   const chapterAnim = useRef(new Animated.Value(0)).current;
   const headlineAnim = useRef(new Animated.Value(0)).current;
   const flavourAnim = useRef(new Animated.Value(0)).current;
-  const statAnim    = useRef(new Animated.Value(0)).current;
   const btnAnims    = useRef(Array.from({ length: 2 }, () => new Animated.Value(0))).current;
 
   useEffect(() => {
-    // 1. quick flash overlay
-    Animated.sequence([
+    const flash = Animated.sequence([
       Animated.timing(flashAnim, { toValue: 1, duration: 120, useNativeDriver: true }),
       Animated.timing(flashAnim, { toValue: 0, duration: 300, useNativeDriver: true }),
-    ]).start();
+    ]);
 
-    // 2. ring + badge pop-in
-    Animated.parallel([
+    const popIn = Animated.parallel([
       Animated.spring(ringScale, {
         toValue: 1, friction: 4, tension: 60, delay: 100, useNativeDriver: true,
       }),
@@ -256,26 +264,35 @@ export function MilestoneScreen({ data, onContinue, onHome }: MilestoneScreenPro
       Animated.spring(badgeScale, {
         toValue: 1, friction: 4, tension: 50, delay: 220, useNativeDriver: true,
       }),
-    ]).start();
+    ]);
 
-    // 3. continuous ring pulse
-    Animated.loop(
+    const pulseLoop = Animated.loop(
       Animated.sequence([
         Animated.timing(pulse, { toValue: 1, duration: 1600, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
         Animated.timing(pulse, { toValue: 0, duration: 1600, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
       ]),
-    ).start();
+    );
 
-    // 4. staggered text reveal
-    Animated.parallel([
+    const reveal = Animated.parallel([
       Animated.timing(dividerAnim, { toValue: 1, duration: 400, delay: 500,  useNativeDriver: true }),
       Animated.timing(chapterAnim, { toValue: 1, duration: 450, delay: 650,  useNativeDriver: true }),
       Animated.timing(headlineAnim,{ toValue: 1, duration: 500, delay: 800,  useNativeDriver: true }),
       Animated.timing(flavourAnim, { toValue: 1, duration: 450, delay: 980,  useNativeDriver: true }),
-      Animated.timing(statAnim,    { toValue: 1, duration: 420, delay: 1150, useNativeDriver: true }),
-      Animated.timing(btnAnims[0], { toValue: 1, duration: 450, delay: 1350, useNativeDriver: true }),
-      Animated.timing(btnAnims[1], { toValue: 1, duration: 450, delay: 1500, useNativeDriver: true }),
-    ]).start();
+      Animated.timing(btnAnims[0], { toValue: 1, duration: 450, delay: 1200, useNativeDriver: true }),
+      Animated.timing(btnAnims[1], { toValue: 1, duration: 450, delay: 1350, useNativeDriver: true }),
+    ]);
+
+    flash.start();
+    popIn.start();
+    pulseLoop.start();
+    reveal.start();
+
+    return () => {
+      flash.stop();
+      popIn.stop();
+      pulseLoop.stop();
+      reveal.stop();
+    };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -286,9 +303,9 @@ export function MilestoneScreen({ data, onContinue, onHome }: MilestoneScreenPro
   return (
     <View style={styles.root}>
       {/* ── ambient blobs ── */}
-      <View style={styles.blobCenter} />
-      <View style={styles.blobTopLeft} />
-      <View style={styles.blobBottomRight} />
+      <View style={styles.blobCenter} pointerEvents="none" />
+      <View style={styles.blobTopLeft} pointerEvents="none" />
+      <View style={styles.blobBottomRight} pointerEvents="none" />
 
       {/* ── full-screen flash on enter ── */}
       <Animated.View
@@ -299,82 +316,89 @@ export function MilestoneScreen({ data, onContinue, onHome }: MilestoneScreenPro
         ]}
       />
 
-      {/* ── ring + badge ── */}
-      <View style={styles.ringScene}>
-        {/* outer pulsing ring */}
-        <Animated.View
-          style={[
-            styles.ringOuter,
-            {
-              opacity: Animated.multiply(ringOpacity, pulseOpacity),
-              transform: [
-                { scale: Animated.multiply(ringScale, pulseScale) },
-              ],
-            },
-          ]}
-        />
-        {/* inner glow */}
-        <Animated.View
-          style={[
-            styles.ringInner,
-            { opacity: ringOpacity, transform: [{ scale: ringScale }] },
-          ]}
-        />
-        {/* badge emoji */}
-        <Animated.Text
-          style={[styles.badge, { transform: [{ scale: badgeScale }] }]}
-          accessibilityLabel={`Milestone badge: ${data.badge}`}
-        >
-          {data.badge}
-        </Animated.Text>
-      </View>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        bounces={false}
+      >
+        <View style={styles.inner}>
+          {/* ── ring + badge ── */}
+          <View style={styles.ringScene}>
+            <Animated.View
+              style={[
+                styles.ringOuter,
+                {
+                  opacity: Animated.multiply(ringOpacity, pulseOpacity),
+                  transform: [
+                    { scale: Animated.multiply(ringScale, pulseScale) },
+                  ],
+                },
+              ]}
+            />
+            <Animated.View
+              style={[
+                styles.ringInner,
+                { opacity: ringOpacity, transform: [{ scale: ringScale }] },
+              ]}
+            />
+            <Animated.Text
+              style={[styles.badge, { transform: [{ scale: badgeScale }] }]}
+              accessibilityLabel={`Milestone badge: ${data.badge}`}
+            >
+              {data.badge}
+            </Animated.Text>
+          </View>
 
-      {/* ── divider ── */}
-      <Animated.View style={[styles.dividerRow, fadeSlideUp(dividerAnim, 12)]}>
-        <View style={styles.dividerLine} />
-        <View style={styles.dividerDot} />
-        <View style={styles.dividerLine} />
-      </Animated.View>
+          {/* ── divider ── */}
+          <Animated.View style={[styles.dividerRow, fadeSlideUp(dividerAnim, 12)]}>
+            <View style={styles.dividerLine} />
+            <View style={styles.dividerDot} />
+            <View style={styles.dividerLine} />
+          </Animated.View>
 
-      {/* ── chapter label + level badge ── */}
-      <Animated.View style={[{ alignItems: 'center' }, fadeSlideUp(chapterAnim)]}>
-        <Text style={styles.chapterLabel}>Chapter Unlocked</Text>
-        <View style={styles.levelBadge}>
-          <Text style={styles.levelBadgeText}>LEVEL {data.level}</Text>
+          {/* ── chapter label + level badge ── */}
+          <Animated.View style={[styles.chapterBlock, fadeSlideUp(chapterAnim)]}>
+            <Text style={styles.chapterLabel}>Chapter Unlocked</Text>
+            <View style={styles.levelBadge}>
+              <Text style={styles.levelBadgeText}>LEVEL {data.level}</Text>
+            </View>
+          </Animated.View>
+
+          {/* ── headline + flavour ── */}
+          <View style={styles.textBlock}>
+            <Animated.Text style={[styles.headline, fadeSlideUp(headlineAnim)]}>
+              {data.chapter}
+            </Animated.Text>
+            <Animated.Text style={[styles.flavour, fadeSlideUp(flavourAnim)]}>
+              {data.flavour}
+            </Animated.Text>
+          </View>
+
+          {/* ── buttons ── */}
+          <View style={styles.actions}>
+            <Animated.View style={fadeSlideUp(btnAnims[0])}>
+              <TouchableOpacity
+                activeOpacity={0.82}
+                accessibilityRole="button"
+                onPress={onContinue}
+                style={[styles.button, styles.buttonPrimary]}
+              >
+                <Text style={styles.buttonTextPrimary}>Continue →</Text>
+              </TouchableOpacity>
+            </Animated.View>
+            <Animated.View style={fadeSlideUp(btnAnims[1])}>
+              <TouchableOpacity
+                activeOpacity={0.82}
+                accessibilityRole="button"
+                onPress={onHome}
+                style={[styles.button, styles.buttonSecondary]}
+              >
+                <Text style={styles.buttonTextSecondary}>Home</Text>
+              </TouchableOpacity>
+            </Animated.View>
+          </View>
         </View>
-      </Animated.View>
-
-      {/* ── headline + flavour ── */}
-      <View style={styles.textBlock}>
-        <Animated.Text style={[styles.headline, fadeSlideUp(headlineAnim)]}>
-          {data.chapter}
-        </Animated.Text>
-        <Animated.Text style={[styles.flavour, fadeSlideUp(flavourAnim)]}>
-          {data.flavour}
-        </Animated.Text>
-      </View>
-
-      {/* ── buttons ── */}
-      <View style={styles.actions}>
-        <Animated.View style={fadeSlideUp(btnAnims[0])}>
-          <View
-            accessibilityRole="button"
-            onTouchEnd={onContinue}
-            style={[styles.button, styles.buttonPrimary]}
-          >
-            <Text style={styles.buttonTextPrimary}>Continue →</Text>
-          </View>
-        </Animated.View>
-        <Animated.View style={fadeSlideUp(btnAnims[1])}>
-          <View
-            accessibilityRole="button"
-            onTouchEnd={onHome}
-            style={[styles.button, styles.buttonSecondary]}
-          >
-            <Text style={styles.buttonTextSecondary}>Home</Text>
-          </View>
-        </Animated.View>
-      </View>
+      </ScrollView>
 
       <Confetti count={70} />
     </View>

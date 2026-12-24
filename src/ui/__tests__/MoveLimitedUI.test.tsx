@@ -226,13 +226,15 @@ describe('move-limited UI', () => {
       expect(content).toContain('Home');
 
       act(() => {
-        buttonByLabel(renderer!, 'Retry Level').props.onTouchEnd();
+        const retryBtn = buttonByLabel(renderer!, 'Retry Level');
+        (retryBtn.props.onPress ?? retryBtn.props.onTouchEnd)();
       });
       expect(onRetryLevel).toHaveBeenCalledTimes(1);
       expect(onHome).not.toHaveBeenCalled();
 
       act(() => {
-        buttonByLabel(renderer!, 'Home').props.onTouchEnd();
+        const homeBtn = buttonByLabel(renderer!, 'Home');
+        (homeBtn.props.onPress ?? homeBtn.props.onTouchEnd)();
       });
       expect(onHome).toHaveBeenCalledTimes(1);
     } finally {
